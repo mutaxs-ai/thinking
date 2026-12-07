@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-pro: #1d4ed8;
+  --color-pro-soft: #dbeafe;
+  --color-con: #c2410c;
+  --color-con-soft: #ffedd5;
+  --color-ai: #111827;
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+body {
+  background: #f5f5f4;
+  color: #1c1917;
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
