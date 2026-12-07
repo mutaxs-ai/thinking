@@ -62,7 +62,7 @@ export default function Home() {
               </p>
               {!locked && (
                 <p className="mt-2 text-xs text-stone-500">
-                  {people.toLocaleString()}명 참여
+                  {people.toLocaleString()}명 참여 (예시)
                   {voted && (
                     <span
                       className={`ml-2 font-semibold ${

@@ -123,7 +123,7 @@ function ResultBar({
         />
       </div>
       <p className="mt-2 text-xs text-stone-500">
-        {total.toLocaleString()}명 참여 · 나는{" "}
+        {total.toLocaleString()}명 참여 (나 빼고는 예시 숫자) · 나는{" "}
         <b className={textColor(myVote)}>{label(myVote)}</b>
       </p>
     </section>
@@ -286,6 +286,9 @@ function OpinionList({
 
   return (
     <section className="px-5 pt-10">
+      <p className="mb-3 rounded-lg bg-stone-50 px-3 py-2 text-xs text-stone-500">
+        시험 단계라 &quot;예시&quot; 표시가 있는 의견은 화면 확인용으로 만든 글이에요.
+      </p>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex gap-1 text-sm">
           {(["all", "pro", "con"] as Filter[]).map((f) => (
@@ -321,6 +324,9 @@ function OpinionList({
                   {label(o.side)}
                 </span>
                 <span className="text-stone-500">{o.author}</span>
+                {!o.id.startsWith("me-") && (
+                  <span className="ml-auto rounded bg-stone-100 px-1.5 py-0.5 text-[10px] text-stone-400">예시</span>
+                )}
               </div>
               <p className="mt-2 text-sm leading-relaxed">{o.text}</p>
               <button
