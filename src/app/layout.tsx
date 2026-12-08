@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#111827",
+  themeColor: "#f5f5f7",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full">
         <RegisterSW />
-        <div className="mx-auto min-h-screen max-w-md bg-white shadow-sm">{children}</div>
+        <div className="mx-auto min-h-screen max-w-md">{children}</div>
       </body>
     </html>
   );
