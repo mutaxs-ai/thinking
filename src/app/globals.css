@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-pro: #2a5e45;
-  --color-pro-soft: #e5f1ea;
-  --color-con: #4f8068;
-  --color-con-soft: #e5f1ea;
-  --color-ink: #13261d;
-  --color-mute: #5f6f66;
+  --color-pro: #3e5248;
+  --color-pro-soft: #e6ebe8;
+  --color-con: #6e8479;
+  --color-con-soft: #e6ebe8;
+  --color-ink: #1f2b25;
+  --color-mute: #626d67;
   --color-canvas: #ffffff;
-  --color-card: #f1f6f3;
+  --color-card: #f2f4f3;
   --font-sans: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
 

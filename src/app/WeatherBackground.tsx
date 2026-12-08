@@ -4,13 +4,13 @@ import type { Weather } from "@/lib/weather";
 
 // 흰색 + 녹색 톤 안에서 날씨에 따라 화면 위쪽 배경이 은은하게 바뀐다.
 const tops: Record<string, string> = {
-  clear: "#e2f1e5",
-  cloudy: "#e5eae7",
-  fog: "#edf0ee",
-  rain: "#d9e5df",
-  snow: "#edf4f0",
-  storm: "#d0dcd6",
-  night: "#d3e1d9",
+  clear: "#e7ede9",
+  cloudy: "#e8ebe9",
+  fog: "#eff1f0",
+  rain: "#dfe5e2",
+  snow: "#f0f3f1",
+  storm: "#d6ddd9",
+  night: "#d9e0dc",
 };
 
 export default function WeatherBackground({ weather }: { weather: Weather | null }) {
@@ -30,7 +30,7 @@ export default function WeatherBackground({ weather }: { weather: Weather | null
       {sun && (
         <div
           className="absolute -right-24 -top-24 h-80 w-80 rounded-full"
-          style={{ background: "radial-gradient(circle, rgba(214,236,190,0.9) 0%, rgba(214,236,190,0) 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(225,232,212,0.9) 0%, rgba(225,232,212,0) 70%)" }}
         />
       )}
       {key === "fog" && (
@@ -40,7 +40,7 @@ export default function WeatherBackground({ weather }: { weather: Weather | null
         Array.from({ length: 28 }).map((_, i) => (
           <span
             key={i}
-            className="wx-drop absolute top-0 h-6 w-px bg-[#7fa592]/40"
+            className="wx-drop absolute top-0 h-6 w-px bg-[#8a9a91]/40"
             style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 7) * 0.23}s`, animationDuration: `${1 + (i % 4) * 0.2}s` }}
           />
         ))}
@@ -48,7 +48,7 @@ export default function WeatherBackground({ weather }: { weather: Weather | null
         Array.from({ length: 24 }).map((_, i) => (
           <span
             key={i}
-            className="wx-flake absolute top-0 h-1.5 w-1.5 rounded-full bg-[#a9cdb9]/70"
+            className="wx-flake absolute top-0 h-1.5 w-1.5 rounded-full bg-[#b2c0b8]/70"
             style={{ left: `${(i * 41) % 100}%`, animationDelay: `${(i % 6) * 0.9}s`, animationDuration: `${6 + (i % 5)}s` }}
           />
         ))}

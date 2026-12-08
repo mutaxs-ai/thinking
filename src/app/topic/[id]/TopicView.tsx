@@ -59,7 +59,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           </section>
         ) : (
           <div className="space-y-5">
-            <ResultCard proPct={proPct} conPct={conPct} total={total} myVote={myVote} />
+            <ResultCard proPct={proPct} conPct={conPct} total={total} myVote={myVote} sampleVotes={topic.baseVotes.pro + topic.baseVotes.con > 0} />
             <AiCard topic={topic} majority={majority} majorityPct={Math.max(proPct, conPct)} myVote={myVote} />
             <OpinionForm
               side={myVote}
@@ -88,11 +88,13 @@ function ResultCard({
   conPct,
   total,
   myVote,
+  sampleVotes,
 }: {
   proPct: number;
   conPct: number;
   total: number;
   myVote: Side;
+  sampleVotes: boolean;
 }) {
   const [shown, setShown] = useState(false);
   useEffect(() => {
@@ -123,7 +125,7 @@ function ResultCard({
         />
       </div>
       <p className="mt-4 text-[13px] text-mute">
-        {total.toLocaleString()}명 참여 (나 빼고는 예시) · 나는{" "}
+        {total.toLocaleString()}명 참여{total > 1 && sampleVotes ? " (나 빼고는 예시)" : ""} · 나는{" "}
         <span className={`font-semibold ${textColor(myVote)}`}>{mark(myVote)} {label(myVote)}</span>
       </p>
     </Card>

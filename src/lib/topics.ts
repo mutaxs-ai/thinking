@@ -62,6 +62,28 @@ export const topics: Topic[] = [
     opinions: [],
   },
   {
+    id: "humans-and-earth",
+    title: "인간은 지구 환경에 해로운 존재일까요?",
+    description:
+      "기후 변화와 사라지는 동식물을 보면 인간이 문제라는 생각도 들고, 자연을 지키고 되살리는 것도 결국 인간이라는 생각도 들어요.",
+    category: "철학·윤리",
+    postedAt: at(0),
+    closesAt: at(0, 2),
+    baseVotes: { pro: 0, con: 0 },
+    ai: {
+      side: "pro",
+      confidence: 65,
+      reasons: [
+        "산업화 이후 기후 변화와 생물 다양성 감소의 가장 큰 원인이 인간 활동이라는 과학적 근거가 뚜렷하다.",
+        "지금의 에너지 사용과 소비 방식이 이어지면 피해는 앞으로 더 커진다.",
+        "다만 해로운 건 인간의 존재 자체보다 지금의 방식이고, 피해를 줄이고 되돌릴 수 있는 것도 인간뿐이다.",
+      ],
+      humanAngle:
+        "자연에서 위로받고 자연을 지키려 애쓰는 사람에게는 '해로운 존재'라는 말이 억울하게 느껴질 수 있다는 점은 제가 다 헤아리기 어려워요.",
+    },
+    opinions: [],
+  },
+  {
     id: "partner-phone",
     title: "연인의 휴대폰, 볼 권리가 있을까요?",
     description:
