@@ -169,6 +169,67 @@ export const topics: Topic[] = [
       },
     ],
   },
+  // ---- 지난 주제 (예시) ----
+  {
+    id: "cash-gift",
+    title: "결혼식 축의금, 밥값보다 많이 내야 할까요?",
+    description: "식대가 많이 오르면서 축의금을 얼마나 내야 하는지 고민하는 사람이 많아요.",
+    category: "가벼운 주제",
+    postedAt: at(12, -1),
+    closesAt: at(12, 0),
+    baseVotes: { pro: 412, con: 538 },
+    ai: {
+      side: "con",
+      confidence: 60,
+      reasons: [
+        "축의금은 밥값을 갚는 돈이 아니라 축하의 마음을 전하는 선물이다.",
+        "형편에 맞게 내는 문화가 관계를 더 오래 지킨다.",
+        "다만 가까운 사이라면 식대를 생각하는 배려도 의미가 있다.",
+      ],
+      humanAngle: "적게 냈을 때 상대가 서운해할까 걱정되는 마음의 무게는 사람이 더 크게 느낄 거예요.",
+    },
+    opinions: [],
+  },
+  {
+    id: "remote-work",
+    title: "재택근무가 사무실 출근보다 나을까요?",
+    description: "출퇴근 시간이 줄어 좋다는 사람도 있고, 같이 일하는 감각이 사라진다는 사람도 있어요.",
+    category: "사회·시사",
+    postedAt: at(9, -4),
+    closesAt: at(9, -3),
+    baseVotes: { pro: 803, con: 377 },
+    ai: {
+      side: "pro",
+      confidence: 58,
+      reasons: [
+        "출퇴근에 쓰던 시간과 에너지를 일과 생활에 돌릴 수 있다.",
+        "집중이 필요한 일은 조용한 환경에서 더 잘 된다.",
+        "다만 신입이나 새 팀에게는 얼굴을 보는 시간이 꼭 필요하다.",
+      ],
+      humanAngle: "동료와 점심을 먹으며 생기는 소속감은 숫자로 재기 어려워서 제가 놓치기 쉬워요.",
+    },
+    opinions: [],
+  },
+  {
+    id: "lie-kind",
+    title: "상대를 위한 선의의 거짓말은 괜찮을까요?",
+    description: "상처를 주지 않으려는 거짓말과 솔직함 사이에서 고민해 본 적 있나요?",
+    category: "철학·윤리",
+    postedAt: at(20, -12),
+    closesAt: at(20, -11),
+    baseVotes: { pro: 1240, con: 610 },
+    ai: {
+      side: "con",
+      confidence: 55,
+      reasons: [
+        "작은 거짓말이 쌓이면 정말 중요한 순간에 내 말을 믿기 어려워진다.",
+        "솔직하되 부드럽게 말하는 방법이 대부분 있다.",
+        "다만 아무 도움이 안 되는 상처라면 말하지 않는 선택은 존중할 만하다.",
+      ],
+      humanAngle: "아픈 가족 앞에서처럼, 거짓말이 사랑의 표현이 되는 순간이 있다는 건 사람이 더 잘 알 거예요.",
+    },
+    opinions: [],
+  },
 ];
 
 export function getTopic(id: string) {
@@ -177,6 +238,15 @@ export function getTopic(id: string) {
 
 export function isOpen(topic: Topic, now = new Date()) {
   return new Date(topic.postedAt) <= now && now < new Date(topic.closesAt);
+}
+
+export function isClosed(topic: Topic, now = new Date()) {
+  return now >= new Date(topic.closesAt);
+}
+
+// 인기 기준: 참여 수 = 투표 수 + 의견 수
+export function participation(topic: Topic) {
+  return topic.baseVotes.pro + topic.baseVotes.con + topic.opinions.length;
 }
 
 export function isUpcoming(topic: Topic, now = new Date()) {
