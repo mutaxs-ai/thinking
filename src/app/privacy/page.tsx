@@ -23,20 +23,26 @@ export default function Privacy() {
         앱 데이터를 지우거나 앱을 삭제하면 함께 지워집니다.
       </p>
 
-      <h2 className="mt-6 font-bold text-stone-900">3. 제3자 제공</h2>
+      <h2 className="mt-6 font-bold text-stone-900">3. 날씨 정보</h2>
+      <p className="mt-1">
+        홈 화면 배경에 서울의 현재 날씨를 보여 주기 위해 무료 날씨 서비스 Open-Meteo에 서울 날씨를 요청합니다.
+        사용자의 위치는 묻지 않으며, 이 과정에서 보내는 개인정보는 없습니다(인터넷 접속에 필요한 IP 주소만 전달됩니다).
+      </p>
+
+      <h2 className="mt-6 font-bold text-stone-900">4. 제3자 제공</h2>
       <p className="mt-1">모은 정보를 다른 회사나 사람에게 팔거나 넘기지 않습니다.</p>
 
-      <h2 className="mt-6 font-bold text-stone-900">4. AI 의견</h2>
+      <h2 className="mt-6 font-bold text-stone-900">5. AI 의견</h2>
       <p className="mt-1">
         주제와 AI 의견은 AI가 미리 작성한 글입니다. 사용자의 투표나 의견은 AI 의견을 만드는 데 쓰이지 않습니다.
       </p>
 
-      <h2 className="mt-6 font-bold text-stone-900">5. 바뀌는 경우</h2>
+      <h2 className="mt-6 font-bold text-stone-900">6. 바뀌는 경우</h2>
       <p className="mt-1">
         모든 사람의 투표를 모으는 기능(서버 저장)이 추가되면 이 방침을 고치고 앱 안에서 알립니다.
       </p>
 
-      <h2 className="mt-6 font-bold text-stone-900">6. 문의</h2>
+      <h2 className="mt-6 font-bold text-stone-900">7. 문의</h2>
       <p className="mt-1">문의는 플레이스토어 앱 페이지의 개발자 연락처로 보내 주세요.</p>
     </main>
   );

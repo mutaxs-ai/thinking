@@ -40,8 +40,30 @@ const at = (hour: number, dayOffset = 0) => {
 
 export const topics: Topic[] = [
   {
+    id: "four-day-week",
+    title: "주 4일 근무제, 우리 사회에 도입해야 할까요?",
+    description:
+      "일주일에 4일만 일하고 3일을 쉬는 제도예요. 삶의 질이 좋아진다는 기대와, 생산성과 임금이 떨어질 거라는 걱정이 함께 있어요.",
+    category: "사회·시사",
+    postedAt: at(0),
+    closesAt: at(0, 1),
+    baseVotes: { pro: 0, con: 0 },
+    ai: {
+      side: "pro",
+      confidence: 61,
+      reasons: [
+        "시범 운영한 회사들에서 생산성이 유지됐다는 사례가 있다.",
+        "쉬는 날이 늘면 소비와 지역 경제에도 도움이 될 수 있다.",
+        "다만 업종마다 맞지 않을 수 있어 단계적 도입이 필요하다.",
+      ],
+      humanAngle:
+        "작은 가게 사장님처럼 하루를 비우면 바로 손해가 나는 사람의 걱정은 숫자로 다 보이지 않아요.",
+    },
+    opinions: [],
+  },
+  {
     id: "partner-phone",
-    title: "연인의 휴대폰을 볼 권리가 있다",
+    title: "연인의 휴대폰, 볼 권리가 있을까요?",
     description:
       "서로 믿는다면 보여줄 수 있어야 한다는 사람도 있고, 연인이어도 사생활은 지켜져야 한다는 사람도 있어요.",
     category: "가벼운 주제",
@@ -88,7 +110,7 @@ export const topics: Topic[] = [
   },
   {
     id: "ai-art",
-    title: "AI가 그린 그림도 예술이다",
+    title: "AI가 그린 그림도 예술일까요?",
     description:
       "AI 그림이 공모전에서 상을 받기도 해요. 만든 과정이 중요한지, 보는 사람의 감동이 중요한지 생각해 봐요.",
     category: "철학·윤리",
@@ -124,28 +146,6 @@ export const topics: Topic[] = [
         createdAt: at(12),
       },
     ],
-  },
-  {
-    id: "four-day-week",
-    title: "주 4일제는 도입되어야 한다",
-    description:
-      "일하는 시간을 줄이면 삶의 질이 좋아진다는 의견과, 생산성과 임금이 떨어질 거라는 걱정이 함께 있어요.",
-    category: "사회·시사",
-    postedAt: at(21),
-    closesAt: at(21, 1),
-    baseVotes: { pro: 0, con: 0 },
-    ai: {
-      side: "pro",
-      confidence: 61,
-      reasons: [
-        "시범 운영한 회사들에서 생산성이 유지됐다는 사례가 있다.",
-        "쉬는 날이 늘면 소비와 지역 경제에도 도움이 될 수 있다.",
-        "다만 업종마다 맞지 않을 수 있어 단계적 도입이 필요하다.",
-      ],
-      humanAngle:
-        "작은 가게 사장님처럼 하루를 비우면 바로 손해가 나는 사람의 걱정은 숫자로 다 보이지 않아요.",
-    },
-    opinions: [],
   },
 ];
 

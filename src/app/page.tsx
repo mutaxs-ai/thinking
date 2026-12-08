@@ -5,6 +5,8 @@ import { useSyncExternalStore } from "react";
 import { topics, isUpcoming, type Topic } from "@/lib/topics";
 import { categoryTheme } from "@/lib/theme";
 import { useStore } from "@/lib/store";
+import { skyLabel, useSeoulWeather } from "@/lib/weather";
+import WeatherBackground from "./WeatherBackground";
 
 function timeLabel(t: Topic, now: Date) {
   if (isUpcoming(t, now)) return `${new Date(t.postedAt).getHours()}시 공개`;
@@ -26,12 +28,15 @@ export default function Home() {
   const { state } = useStore();
   const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => null);
   const now = minute === null ? null : new Date(minute);
+  const weather = useSeoulWeather();
 
   return (
-    <main className="px-6 pb-16 pt-14">
+    <main className="relative px-6 pb-16 pt-14">
+      <WeatherBackground weather={weather} />
       <header className="mb-10">
         <p className="text-[13px] font-semibold uppercase tracking-wide text-mute">
           {now ? `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekday[now.getDay()]}요일` : " "}
+          {weather && ` · 서울 ${!weather.isDay && weather.sky === "clear" ? "맑은 밤" : skyLabel[weather.sky]} ${weather.temp}°`}
         </p>
         <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-[-0.035em]">오늘의 생각</h1>
       </header>
