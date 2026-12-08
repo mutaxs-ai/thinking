@@ -1,0 +1,49 @@
+name: AI 주제 올리기
+
+# 한국 시간 아침 8시, 낮 1시, 저녁 8시에 AI가 새 주제를 하나씩 올린다.
+# GitHub 예약 실행은 몇 분~수십 분 늦을 수 있다.
+on:
+  schedule:
+    - cron: "7 23 * * *" # KST 08:07
+    - cron: "7 4 * * *"  # KST 13:07
+    - cron: "7 11 * * *" # KST 20:07
+  workflow_dispatch:
+    inputs:
+      category:
+        description: "주제 종류 (비우면 시간대에 맞게)"
+        required: false
+        type: choice
+        options: ["", "사회·시사", "철학·윤리", "가벼운 주제"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-topic
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 새 주제 만들기
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/post-topic.mjs "${{ inputs.category }}"
+      - name: 올리기 (main에 저장하면 Vercel이 자동 배포)
+        run: |
+          git config user.name "thinking-ai"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/topics.json
+          git commit -m "AI 새 주제: $(node -p 'require("./src/data/topics.json")[0].title')"
+          git pull --rebase origin main
+          git push origin HEAD:main
