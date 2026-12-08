@@ -7,6 +7,7 @@ import { categoryTheme, mark } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
+import Logo from "./Logo";
 
 function timeLabel(t: Topic, now: Date) {
   if (isUpcoming(t, now)) return `${new Date(t.postedAt).getHours()}시 공개`;
@@ -41,8 +42,9 @@ export default function Home() {
   return (
     <main className="relative px-6 pb-16 pt-14">
       <WeatherBackground weather={weather} />
-      <header className="mb-10">
-        <p className="text-[13px] font-semibold tracking-wide text-mute">
+      <header className="mb-9">
+        <Logo height={30} />
+        <p className="mt-8 text-[13px] font-semibold tracking-wide text-mute">
           {now ? `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekday[now.getDay()]}요일` : " "}
           {weather &&
             ` · 서울 ${!weather.isDay && weather.sky === "clear" ? "맑은 밤" : skyLabel[weather.sky]} ${weather.temp}°`}
@@ -65,15 +67,21 @@ export default function Home() {
                 <span>{t.category}</span>
                 <span>{now ? timeLabel(t, now) : ""}</span>
               </div>
-              <p className="mt-8 text-[23px] font-semibold leading-[1.35] tracking-[-0.03em]">
+              <p className="mt-7 text-[25px] font-bold leading-[1.32] tracking-[-0.035em]">
                 {locked ? "곧 공개돼요" : t.title}
               </p>
-              <div className="mt-6 text-[13px] font-medium text-white/90">
-                {voted
-                  ? `투표 완료 · ${mark(voted)} ${voted === "pro" ? "긍정" : "부정"}`
-                  : locked
-                    ? " "
-                    : "투표하기 →"}
+              <div className="mt-7 min-h-[42px]">
+                {voted ? (
+                  <span className="text-[14px] font-medium text-white/90">
+                    투표 완료 · {mark(voted)} {voted === "pro" ? "긍정" : "부정"}
+                  </span>
+                ) : (
+                  !locked && (
+                    <span className="inline-flex rounded-full bg-white px-5 py-2.5 text-[15px] font-semibold text-ink">
+                      투표하기
+                    </span>
+                  )
+                )}
               </div>
             </div>
           );
@@ -85,7 +93,7 @@ export default function Home() {
 
       {past.length > 0 && (
         <section className="mt-14">
-          <h2 className="text-[22px] font-semibold tracking-[-0.03em]">지난 주제</h2>
+          <h2 className="text-[24px] font-bold tracking-[-0.035em]">지난 주제</h2>
           <p className="mt-1 text-[12px] text-mute">마감된 주제도 투표하고 결과를 볼 수 있어요.</p>
           <ul className="mt-4 divide-y divide-black/5 overflow-hidden rounded-[24px] bg-card">
             {past.map((t) => (
@@ -116,7 +124,7 @@ function Popular({ now }: { now: Date }) {
   return (
     <section className="mt-14">
       <div className="flex items-center justify-between">
-        <h2 className="text-[22px] font-semibold tracking-[-0.03em]">인기 주제</h2>
+        <h2 className="text-[24px] font-bold tracking-[-0.035em]">인기 주제</h2>
         <div className="flex rounded-full bg-card p-1 text-[13px] font-semibold">
           {(["week", "month"] as const).map((r) => (
             <button
@@ -134,7 +142,7 @@ function Popular({ now }: { now: Date }) {
         {ranked.map((t, i) => (
           <li key={t.id}>
             <Link href={`/topic/${t.id}`} className="flex items-center gap-4 px-5 py-4 active:bg-black/5">
-              <span className="w-5 text-[17px] font-semibold text-pro">{i + 1}</span>
+              <span className={`w-6 text-[20px] font-bold ${i === 0 ? "text-pro" : "text-con"}`}>{i + 1}</span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-medium">{t.title}</span>
                 <span className="text-[12px] text-mute">{participation(t).toLocaleString()}명 참여</span>
