@@ -87,6 +87,11 @@ export default function Home() {
       <p className="mt-8 text-center text-xs text-stone-400">
         주제는 AI가 하루 1~4번 올려요. 지금은 시험용 주제예요.
       </p>
+      <p className="mt-2 text-center text-xs">
+        <Link href="/privacy" className="text-stone-400 underline">
+          개인정보처리방침
+        </Link>
+      </p>
     </main>
   );
 }
