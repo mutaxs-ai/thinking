@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { categoryTheme } from "@/lib/theme";
+import { aiGradient, categoryTheme, sideGradient } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 
 const label = (s: Side) => (s === "pro" ? "긍정" : "부정");
 const textColor = (s: Side) => (s === "pro" ? "text-pro" : "text-con");
-const sideGradient = (s: Side) =>
-  s === "pro"
-    ? "linear-gradient(135deg, #4f7bff 0%, #3355ff 100%)"
-    : "linear-gradient(135deg, #ff7a45 0%, #ff4f2e 100%)";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
@@ -30,12 +26,12 @@ export default function TopicView({ topic }: { topic: Topic }) {
   return (
     <main className="pb-20">
       <header className="px-6 pb-10 pt-6 text-white" style={{ background: theme.gradient }}>
-        <Link href="/" className="text-[15px] font-medium text-white/85">
+        <Link href="/" className="text-[15px] font-medium text-white/90">
           ‹ 오늘의 생각
         </Link>
-        <p className="mt-10 text-[13px] font-medium text-white/75">{topic.category}</p>
-        <h1 className="mt-2 text-[30px] font-bold leading-tight tracking-tight">{topic.title}</h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-white/85">{topic.description}</p>
+        <p className="mt-10 text-[13px] font-medium text-white/80">{topic.category}</p>
+        <h1 className="mt-2 text-[30px] font-semibold leading-[1.25] tracking-[-0.03em]">{topic.title}</h1>
+        <p className="mt-4 text-[15px] leading-relaxed text-white/90">{topic.description}</p>
       </header>
 
       <div className="-mt-5 rounded-t-[28px] bg-canvas px-6 pt-8">
@@ -47,7 +43,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
                 <button
                   key={s}
                   onClick={() => vote(topic.id, s)}
-                  className="rounded-[22px] py-6 text-[20px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(0,0,0,0.35)] transition active:scale-95"
+                  className="rounded-[22px] py-6 text-[20px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.4)] transition active:scale-95"
                   style={{ background: sideGradient(s) }}
                 >
                   {label(s)}
@@ -108,11 +104,11 @@ function ResultCard({
       <div className="flex items-end justify-between">
         <div>
           <p className="text-[13px] font-semibold text-pro">긍정</p>
-          <p className="text-[40px] font-bold leading-none tracking-tight text-pro">{proPct}%</p>
+          <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] text-pro">{proPct}%</p>
         </div>
         <div className="text-right">
           <p className="text-[13px] font-semibold text-con">부정</p>
-          <p className="text-[40px] font-bold leading-none tracking-tight text-con">{conPct}%</p>
+          <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] text-con">{conPct}%</p>
         </div>
       </div>
       <div className="mt-5 flex h-3 gap-1">
@@ -151,24 +147,24 @@ function AiCard({
   return (
     <section
       className="rounded-[24px] p-6 text-white"
-      style={{ background: "linear-gradient(160deg, #2a2a72 0%, #0f0c29 100%)" }}
+      style={{ background: aiGradient }}
     >
       <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-white/60">AI의 생각</p>
+        <p className="text-[13px] font-semibold text-white/70">AI의 생각</p>
         {split && (
           <span className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold">AI와 사람이 갈렸어요</span>
         )}
       </div>
-      <p className="mt-3 text-[28px] font-bold tracking-tight">
-        <span className={ai.side === "pro" ? "text-[#8fa6ff]" : "text-[#ff9a7a]"}>{label(ai.side)}</span>
-        <span className="ml-2 text-[15px] font-medium text-white/50">{ai.confidence}% 확신</span>
+      <p className="mt-3 text-[28px] font-semibold tracking-[-0.03em]">
+        <span className={ai.side === "pro" ? "text-[#a9bbe0]" : "text-[#e8a88f]"}>{label(ai.side)}</span>
+        <span className="ml-2 text-[15px] font-medium text-white/65">{ai.confidence}% 확신</span>
       </p>
-      <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-white/85">
+      <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-white/90">
         {ai.reasons.map((r) => (
           <li key={r}>{r}</li>
         ))}
       </ul>
-      <p className="mt-5 text-[13px] leading-relaxed text-white/50">{ai.humanAngle}</p>
+      <p className="mt-5 text-[13px] leading-relaxed text-white/65">{ai.humanAngle}</p>
 
       <div className="mt-6 grid grid-cols-3 gap-2 rounded-[18px] bg-white/10 p-2 text-center">
         <Compare title="사람들" value={majority ? `${label(majority)} ${majorityPct}%` : "반반"} />
@@ -185,7 +181,7 @@ function AiCard({
 function Compare({ title, value }: { title: string; value: string }) {
   return (
     <div className="py-2">
-      <p className="text-[12px] text-white/50">{title}</p>
+      <p className="text-[12px] text-white/65">{title}</p>
       <p className="mt-0.5 text-[15px] font-semibold">{value}</p>
     </div>
   );
@@ -208,7 +204,7 @@ function OpinionForm({
 
   return (
     <Card>
-      <p className="text-[17px] font-bold">왜 그렇게 생각했나요?</p>
+      <p className="text-[17px] font-semibold">왜 그렇게 생각했나요?</p>
       <form
         className="mt-4"
         onSubmit={(e) => {

@@ -33,7 +33,7 @@ export default function Home() {
         <p className="text-[13px] font-semibold uppercase tracking-wide text-mute">
           {now ? `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekday[now.getDay()]}요일` : " "}
         </p>
-        <h1 className="mt-1 text-[34px] font-bold leading-tight tracking-tight">오늘의 생각</h1>
+        <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-[-0.035em]">오늘의 생각</h1>
       </header>
 
       <ul className="space-y-5">
@@ -44,19 +44,19 @@ export default function Home() {
 
           const card = (
             <div
-              className={`relative overflow-hidden rounded-[28px] p-6 text-white shadow-[0_10px_30px_-12px_rgba(0,0,0,0.35)] transition active:scale-[0.98] ${
-                locked ? "opacity-40 grayscale" : ""
+              className={`relative overflow-hidden rounded-[28px] p-6 text-white shadow-[0_12px_28px_-16px_rgba(0,0,0,0.45)] transition active:scale-[0.98] ${
+                locked ? "opacity-45 grayscale" : ""
               }`}
               style={{ background: theme.gradient }}
             >
-              <div className="flex items-center justify-between text-[13px] font-medium text-white/80">
+              <div className="flex items-center justify-between text-[13px] font-medium text-white/90">
                 <span>{t.category}</span>
                 <span>{now ? timeLabel(t, now) : ""}</span>
               </div>
-              <p className="mt-8 text-[24px] font-bold leading-snug tracking-tight">
+              <p className="mt-8 text-[23px] font-semibold leading-[1.35] tracking-[-0.03em]">
                 {locked ? "곧 공개돼요" : t.title}
               </p>
-              <div className="mt-6 text-[13px] font-medium text-white/85">
+              <div className="mt-6 text-[13px] font-medium text-white/90">
                 {voted ? `투표 완료 · ${voted === "pro" ? "긍정" : "부정"}` : locked ? " " : "투표하기 →"}
               </div>
             </div>
