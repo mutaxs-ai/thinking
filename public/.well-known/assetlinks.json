@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mutaxs.thinking",
+      "sha256_cert_fingerprints": [
+        "9F:60:28:DE:C1:AD:F6:99:41:66:AC:B1:59:87:88:55:94:4E:50:DF:E0:65:EC:88:24:F7:9E:68:BB:35:45:9A"
+      ]
+    }
+  }
+]
