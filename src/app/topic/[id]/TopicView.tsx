@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { aiGradient, categoryTheme, sideGradient } from "@/lib/theme";
+import { aiGradient, categoryTheme, mark, sideStyle } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 
 const label = (s: Side) => (s === "pro" ? "긍정" : "부정");
@@ -43,9 +43,10 @@ export default function TopicView({ topic }: { topic: Topic }) {
                 <button
                   key={s}
                   onClick={() => vote(topic.id, s)}
-                  className="rounded-[22px] py-6 text-[20px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(0,0,0,0.4)] transition active:scale-95"
-                  style={{ background: sideGradient(s) }}
+                  className="rounded-[22px] py-6 text-[20px] font-semibold shadow-[0_8px_20px_-12px_rgba(0,0,0,0.3)] transition active:scale-95"
+                  style={sideStyle(s)}
                 >
+                  <span className="mr-1.5 text-[17px]">{mark(s)}</span>
                   {label(s)}
                 </button>
               ))}
@@ -79,7 +80,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
 }
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-[24px] bg-white p-6 ${className}`}>{children}</section>;
+  return <section className={`rounded-[24px] bg-card p-6 ${className}`}>{children}</section>;
 }
 
 function ResultCard({
@@ -114,16 +115,16 @@ function ResultCard({
       <div className="mt-5 flex h-3 gap-1">
         <div
           className="rounded-full transition-[width] duration-700 ease-out"
-          style={{ width: shown ? `${proPct}%` : "0%", background: sideGradient("pro") }}
+          style={{ width: shown ? `${proPct}%` : "0%", background: sideStyle("pro").background }}
         />
         <div
           className="rounded-full transition-[width] duration-700 ease-out"
-          style={{ width: shown ? `${conPct}%` : "0%", background: sideGradient("con") }}
+          style={{ width: shown ? `${conPct}%` : "0%", background: sideStyle("con").background }}
         />
       </div>
       <p className="mt-4 text-[13px] text-mute">
         {total.toLocaleString()}명 참여 (나 빼고는 예시) · 나는{" "}
-        <span className={`font-semibold ${textColor(myVote)}`}>{label(myVote)}</span>
+        <span className={`font-semibold ${textColor(myVote)}`}>{mark(myVote)} {label(myVote)}</span>
       </p>
     </Card>
   );
@@ -156,7 +157,7 @@ function AiCard({
         )}
       </div>
       <p className="mt-3 text-[28px] font-semibold tracking-[-0.03em]">
-        <span className={ai.side === "pro" ? "text-[#a9bbe0]" : "text-[#e8a88f]"}>{label(ai.side)}</span>
+        <span>{mark(ai.side)} {label(ai.side)}</span>
         <span className="ml-2 text-[15px] font-medium text-white/65">{ai.confidence}% 확신</span>
       </p>
       <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-white/90">
@@ -167,9 +168,9 @@ function AiCard({
       <p className="mt-5 text-[13px] leading-relaxed text-white/65">{ai.humanAngle}</p>
 
       <div className="mt-6 grid grid-cols-3 gap-2 rounded-[18px] bg-white/10 p-2 text-center">
-        <Compare title="사람들" value={majority ? `${label(majority)} ${majorityPct}%` : "반반"} />
-        <Compare title="AI" value={label(ai.side)} />
-        <Compare title="나" value={label(myVote)} />
+        <Compare title="사람들" value={majority ? `${mark(majority)} ${majorityPct}%` : "반반"} />
+        <Compare title="AI" value={`${mark(ai.side)} ${label(ai.side)}`} />
+        <Compare title="나" value={`${mark(myVote)} ${label(myVote)}`} />
       </div>
       <p className="mt-4 text-center text-[15px] font-semibold">
         {meWithAi ? "당신은 AI와 같은 생각이에요" : "당신은 AI와 다르게 생각했어요"}
@@ -221,19 +222,19 @@ function OpinionForm({
           onChange={(e) => setText(e.target.value.slice(0, max))}
           rows={3}
           placeholder={`${label(side)}을 고른 이유를 한 줄로`}
-          className="w-full resize-none rounded-[16px] bg-canvas px-4 py-3 text-[15px] outline-none placeholder:text-mute"
+          className="w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15px] outline-none placeholder:text-mute"
         />
         <div className="mt-3 flex items-center gap-2">
           <input
             value={nickname}
             onChange={(e) => onNickname(e.target.value.slice(0, 12))}
             placeholder="닉네임"
-            className="min-w-0 flex-1 rounded-full bg-canvas px-4 py-2.5 text-[14px] outline-none placeholder:text-mute"
+            className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[14px] outline-none placeholder:text-mute"
           />
           <button
             disabled={!text.trim()}
-            className="rounded-full px-5 py-2.5 text-[14px] font-semibold text-white transition disabled:opacity-30"
-            style={{ background: sideGradient(side) }}
+            className="rounded-full px-5 py-2.5 text-[14px] font-semibold transition disabled:opacity-30"
+            style={sideStyle(side)}
           >
             올리기
           </button>
@@ -273,7 +274,7 @@ function OpinionList({
   return (
     <section className="pt-4">
       <div className="mb-4 flex items-center justify-between">
-        <div className="flex rounded-full bg-black/5 p-1 text-[13px] font-semibold">
+        <div className="flex rounded-full bg-card p-1 text-[13px] font-semibold">
           {(["all", "pro", "con"] as Filter[]).map((f) => (
             <button
               key={f}
@@ -282,7 +283,7 @@ function OpinionList({
                 filter === f ? "bg-white shadow-sm" : "text-mute"
               }`}
             >
-              {f === "all" ? "전체" : label(f)}
+              {f === "all" ? "전체" : `${mark(f)} ${label(f)}`}
             </button>
           ))}
         </div>
@@ -301,10 +302,11 @@ function OpinionList({
           {list.map((o) => {
             const sample = !o.id.startsWith("me-");
             return (
-              <li key={o.id} className="rounded-[20px] bg-white p-5">
+              <li key={o.id} className="rounded-[20px] bg-card p-5">
                 <div className="flex items-center gap-2 text-[13px]">
-                  <span className={`h-2 w-2 rounded-full ${o.side === "pro" ? "bg-pro" : "bg-con"}`} />
-                  <span className={`font-semibold ${textColor(o.side)}`}>{label(o.side)}</span>
+                  <span className={`font-semibold ${textColor(o.side)}`}>
+                    {mark(o.side)} {label(o.side)}
+                  </span>
                   <span className="text-mute">{o.author}</span>
                   {sample && <span className="ml-auto text-[11px] text-mute/70">예시</span>}
                 </div>

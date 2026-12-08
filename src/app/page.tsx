@@ -57,7 +57,7 @@ export default function Home() {
                 {locked ? "곧 공개돼요" : t.title}
               </p>
               <div className="mt-6 text-[13px] font-medium text-white/90">
-                {voted ? `투표 완료 · ${voted === "pro" ? "긍정" : "부정"}` : locked ? " " : "투표하기 →"}
+                {voted ? `투표 완료 · ${voted === "pro" ? "○ 긍정" : "✕ 부정"}` : locked ? " " : "투표하기 →"}
               </div>
             </div>
           );
