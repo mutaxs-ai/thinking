@@ -62,7 +62,7 @@ ${category === "사회·시사" ? "요즘 한국과 세계에서 실제로 이�
 이미 올린 주제:
 ${recent}`;
 
-const client = new Anthropic();
+const client = new Anthropic({ apiKey: (process.env.ANTHROPIC_API_KEY ?? "").replace(/\s/g, "") });
 
 async function ask() {
   const res = await client.beta.messages.create({
