@@ -1,12 +1,11 @@
 name: AI 주제 올리기
 
-# 한국 시간 아침 8시, 낮 1시, 저녁 8시에 AI가 새 주제를 하나씩 올린다.
-# GitHub 예약 실행은 몇 분~수십 분 늦을 수 있다.
+# 지금은 API 키 없이 Claude 예약 작업이 하루 3번 직접 올린다(scripts/add-topic.mjs).
+# API 키(ANTHROPIC_API_KEY)를 충전해 쓰게 되면 아래 schedule을 다시 켠다:
+#   - cron: "7 23 * * *" # KST 08:07
+#   - cron: "7 4 * * *"  # KST 13:07
+#   - cron: "7 11 * * *" # KST 20:07
 on:
-  schedule:
-    - cron: "7 23 * * *" # KST 08:07
-    - cron: "7 4 * * *"  # KST 13:07
-    - cron: "7 11 * * *" # KST 20:07
   workflow_dispatch:
     inputs:
       category:
