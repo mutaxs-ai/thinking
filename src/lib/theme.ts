@@ -21,4 +21,11 @@ export const categoryDot: Record<Topic["category"], string> = {
   "가벼운 주제": ink[300],
 };
 
+// 카드 바탕색: 같은 세이지 녹색을 주제 종류마다 다른 밝기로 (진할수록 무거운 주제)
+export const categoryTint: Record<Topic["category"], string> = {
+  "사회·시사": "linear-gradient(160deg, #cddfd3 0%, #e2ece5 100%)",
+  "철학·윤리": "linear-gradient(160deg, #d8e6dc 0%, #e9f1ec 100%)",
+  "가벼운 주제": "linear-gradient(160deg, #e3eee6 0%, #f0f6f1 100%)",
+};
+
 export const label = (s: "pro" | "con") => (s === "pro" ? "긍정" : "부정");

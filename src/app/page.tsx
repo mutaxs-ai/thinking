@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
-import { label } from "@/lib/theme";
+import { categoryTint, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
@@ -62,7 +62,7 @@ export default function Home() {
       </section>
 
       {now && open.length === 0 && (
-        <div className="mt-6 rounded-[28px] border border-line bg-white p-6">
+        <div className="mt-6 rounded-[28px] bg-tint p-6">
           <p className="text-[19px] font-bold tracking-[-0.03em]">곧 새 질문이 올라와요</p>
           <p className="mt-2 text-[15px] leading-relaxed text-mute">
             AI가 매일 7시, 12시, 17시, 20시에 질문을 올려요. 그동안 아래 지난 질문에 답해 보세요.
@@ -145,9 +145,10 @@ function QuestionCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-[28px] bg-white ${
-        hero ? "shadow-[0_1px_2px_rgba(24,34,29,0.06),0_16px_40px_-20px_rgba(24,34,29,0.28)]" : "border border-line"
+      className={`overflow-hidden rounded-[28px] ${
+        hero ? "shadow-[0_1px_2px_rgba(24,34,29,0.06),0_16px_40px_-20px_rgba(24,34,29,0.3)]" : ""
       }`}
+      style={{ background: categoryTint[topic.category] }}
     >
       <div className={hero ? "p-6" : "p-5"}>
         <Link href={href} className="block">
@@ -171,7 +172,7 @@ function QuestionCard({
               <SplitResult pro={pro} con={con} me={myVote} ai={topic.ai.side} />
               <Link
                 href={href}
-                className="mt-4 flex items-center justify-between rounded-2xl bg-card px-4 py-3.5 text-[15px] font-semibold active:bg-pro-soft"
+                className="mt-4 flex items-center justify-between rounded-2xl bg-white/75 px-4 py-3.5 text-[15px] font-semibold active:bg-white"
               >
                 <span>
                   {verdict(myVote, topic.ai.side)}
@@ -184,7 +185,7 @@ function QuestionCard({
             <>
               <VoteButtons onVote={onVote} />
               {hero && (
-                <p className="mt-3 text-center text-[13px] text-faint">
+                <p className="mt-3 text-center text-[13px] text-mute">
                   답하면 결과와 AI의 생각{opinionCount > 0 ? `, 의견 ${opinionCount}개` : ""}가 열려요
                 </p>
               )}
@@ -214,7 +215,7 @@ function Popular({ now, votes }: { now: Date; votes: Record<string, Side> }) {
               <button
                 key={r}
                 onClick={() => setRange(r)}
-                className={`rounded-full px-3.5 py-1.5 transition ${range === r ? "bg-white text-ink shadow-sm" : "text-mute"}`}
+                className={`rounded-full px-3.5 py-1.5 transition ${range === r ? "bg-pro text-white shadow-sm" : "text-mute"}`}
               >
                 {r === "week" ? "이번 주" : "이번 달"}
               </button>
@@ -281,7 +282,7 @@ function PastRow({ topic, voted }: { topic: Topic; voted?: Side }) {
               </span>
             </div>
           ) : (
-            <p className="mt-1 text-[13px] font-medium text-pro">답하고 결과 보기</p>
+            <p className="mt-2 inline-flex rounded-full bg-tint px-3 py-1 text-[12px] font-semibold text-pro">답하고 결과 보기</p>
           )}
         </div>
         <span className="text-faint">

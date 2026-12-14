@@ -89,7 +89,7 @@ export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void
         <button
           key={s}
           onClick={() => onVote(s)}
-          className={`group flex items-center justify-center gap-2 rounded-2xl border border-line bg-white font-semibold text-ink transition active:scale-[0.97] active:border-pro active:bg-pro active:text-white ${
+          className={`group flex items-center justify-center gap-2 rounded-2xl bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(24,34,29,0.08),0_4px_12px_-6px_rgba(24,34,29,0.18)] transition active:scale-[0.97] active:bg-pro active:text-white ${
             lg ? "h-[132px] flex-col gap-3 rounded-[22px] text-[19px]" : "h-[54px] text-[17px]"
           }`}
         >
@@ -172,7 +172,7 @@ export function SplitResult({
               <span
                 key={w}
                 className={`rounded-full px-2.5 py-1 text-[12px] font-bold leading-none ${
-                  w === "AI" ? "bg-ai text-white" : "border border-pro/30 text-pro"
+                  w === "AI" ? "bg-ai text-white" : "bg-white text-pro shadow-sm"
                 }`}
               >
                 {w}
