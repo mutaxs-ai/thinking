@@ -1,0 +1,38 @@
+name: 예비 주제 올리기
+
+# Claude 예약 작업(KST 7/12/17/20시)이 주제를 못 올렸으면 40분 뒤 예비 주제를 올린다. 무료.
+on:
+  schedule:
+    - cron: "40 22 * * *" # KST 07:40
+    - cron: "40 3 * * *"  # KST 12:40
+    - cron: "40 8 * * *"  # KST 17:40
+    - cron: "40 11 * * *" # KST 20:40
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-topic
+  cancel-in-progress: false
+
+jobs:
+  fallback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/fallback-topic.mjs
+      - name: 커밋
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "thinking-bot"
+          git config user.email "thinking-bot@users.noreply.github.com"
+          title=$(node -e 'console.log(require("./src/data/topics.json")[0].title)')
+          git add src/data/topics.json scripts/reserve-topics.json
+          git commit -m "예비 주제: $title"
+          for i in 1 2 3 4; do git push && exit 0; git pull --rebase; done
+          exit 1
