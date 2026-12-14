@@ -52,6 +52,16 @@ export default function Home() {
         <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-[-0.035em]">오늘의 생각</h1>
       </header>
 
+      {now && today.length === 0 && (
+        <div className="rounded-[28px] bg-card p-6">
+          <p className="text-[13px] font-medium text-mute">잠시만요</p>
+          <p className="mt-3 text-[22px] font-bold leading-[1.35] tracking-[-0.035em]">곧 새 주제가 올라와요</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-mute">
+            AI가 매일 7시, 12시, 17시, 20시에 새 주제를 올려요. 그동안 지난 주제에 투표해 보세요.
+          </p>
+        </div>
+      )}
+
       <ul className="space-y-5">
         {today.map((t) => {
           const locked = now ? isUpcoming(t, now) : false;
@@ -104,7 +114,7 @@ export default function Home() {
       )}
 
       <footer className="mt-12 space-y-2 text-center text-[12px] text-mute">
-        <p>주제는 AI가 하루 1~4번 올려요. 지금은 시험용 주제예요.</p>
+        <p>주제는 AI가 매일 7시, 12시, 17시, 20시에 올려요.</p>
         <Link href="/privacy" className="underline underline-offset-2">
           개인정보처리방침
         </Link>
@@ -137,7 +147,14 @@ function Popular({ now }: { now: Date }) {
           ))}
         </div>
       </div>
-      <p className="mt-1 text-[12px] text-mute">참여한 사람 수(투표 + 의견) 순서예요. 지금은 예시 숫자예요.</p>
+      <p className="mt-1 text-[12px] text-mute">참여한 사람 수(투표 + 의견) 순서예요.</p>
+      {ranked.length === 0 && (
+        <p className="mt-4 rounded-[24px] bg-card px-5 py-6 text-center text-[14px] leading-relaxed text-mute">
+          아직 집계된 참여가 없어요.
+          <br />
+          모두의 투표를 모으는 기능이 붙으면 여기에 보여요.
+        </p>
+      )}
       <ol className="mt-4 divide-y divide-black/5 overflow-hidden rounded-[24px] bg-card">
         {ranked.map((t, i) => (
           <li key={t.id}>
