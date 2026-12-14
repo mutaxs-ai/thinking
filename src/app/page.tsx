@@ -1,120 +1,109 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
-import { topics, isClosed, isUpcoming, participation, type Topic } from "@/lib/topics";
-import { categoryTheme, mark } from "@/lib/theme";
+import { useState } from "react";
+import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
+import { label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
 import Logo from "./Logo";
-
-function timeLabel(t: Topic, now: Date) {
-  if (isUpcoming(t, now)) return `${new Date(t.postedAt).getHours()}시 공개`;
-  const left = new Date(t.closesAt).getTime() - now.getTime();
-  if (left <= 0) return "마감";
-  const h = Math.floor(left / 3_600_000);
-  return h > 0 ? `${h}시간 남음` : `${Math.ceil(left / 60_000)}분 남음`;
-}
-
-function subscribeMinute(cb: () => void) {
-  const id = setInterval(cb, 60_000);
-  return () => clearInterval(id);
-}
-const currentMinute = () => Math.floor(Date.now() / 60_000) * 60_000;
+import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow, verdict } from "./ui";
 
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY = 86_400_000;
+const SLOTS = [7, 12, 17, 20];
+
+function nextSlot(now: Date) {
+  const h = SLOTS.find((s) => s > now.getHours());
+  return h ? `${h}시` : "내일 7시";
+}
 
 export default function Home() {
-  const { state } = useStore();
-  const minute = useSyncExternalStore(subscribeMinute, currentMinute, () => null);
-  const now = minute === null ? null : new Date(minute);
+  const { state, vote } = useStore();
+  const now = useNow();
   const weather = useSeoulWeather();
 
-  const today = now ? topics.filter((t) => !isClosed(t, now)) : [];
-  const past = now
+  const open = now
     ? topics
-        .filter((t) => isClosed(t, now))
+        .filter((t) => !isClosed(t, now) && !isUpcoming(t, now))
         .sort((a, b) => +new Date(b.postedAt) - +new Date(a.postedAt))
     : [];
+  const past = now
+    ? topics.filter((t) => isClosed(t, now)).sort((a, b) => +new Date(b.postedAt) - +new Date(a.postedAt))
+    : [];
+  const waiting = open.filter((t) => !state.votes[t.id]).length;
+  const [hero, ...rest] = open;
 
   return (
-    <main className="relative px-6 pb-16 pt-14">
+    <main className="relative px-5 pb-20 pt-[max(env(safe-area-inset-top),20px)]">
       <WeatherBackground weather={weather} />
-      <header className="mb-9">
-        <Logo height={30} />
-        <p className="mt-8 text-[13px] font-semibold tracking-wide text-mute">
-          {now ? `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekday[now.getDay()]}요일` : " "}
+
+      <header className="flex h-12 items-center justify-between">
+        <Logo height={24} />
+        <p className="text-[13px] font-medium text-mute">
+          {now ? `${now.getMonth() + 1}월 ${now.getDate()}일 ${weekday[now.getDay()]}` : ""}
           {weather &&
-            ` · 서울 ${!weather.isDay && weather.sky === "clear" ? "맑은 밤" : skyLabel[weather.sky]} ${weather.temp}°`}
+            ` · ${!weather.isDay && weather.sky === "clear" ? "맑은 밤" : skyLabel[weather.sky]} ${weather.temp}°`}
         </p>
-        <h1 className="mt-1 text-[34px] font-semibold leading-tight tracking-[-0.035em]">오늘의 생각</h1>
       </header>
 
-      {now && today.length === 0 && (
-        <div className="rounded-[28px] bg-card p-6">
-          <p className="text-[13px] font-medium text-mute">잠시만요</p>
-          <p className="mt-3 text-[22px] font-bold leading-[1.35] tracking-[-0.035em]">곧 새 주제가 올라와요</p>
-          <p className="mt-3 text-[14px] leading-relaxed text-mute">
-            AI가 매일 7시, 12시, 17시, 20시에 새 주제를 올려요. 그동안 지난 주제에 투표해 보세요.
+      <section className="mt-7">
+        <h1 className="text-[32px] font-bold leading-tight tracking-[-0.04em]">오늘의 질문</h1>
+        <p className="mt-1.5 text-[15px] text-mute">
+          {!now
+            ? " "
+            : open.length === 0
+              ? `다음 질문은 ${nextSlot(now)}에 올라와요`
+              : waiting > 0
+                ? `${waiting}개의 질문이 당신의 생각을 기다려요`
+                : `오늘 질문에 모두 답했어요 · 다음은 ${nextSlot(now)}`}
+        </p>
+      </section>
+
+      {now && open.length === 0 && (
+        <div className="mt-6 rounded-[28px] border border-line bg-white p-6">
+          <p className="text-[19px] font-bold tracking-[-0.03em]">곧 새 질문이 올라와요</p>
+          <p className="mt-2 text-[15px] leading-relaxed text-mute">
+            AI가 매일 7시, 12시, 17시, 20시에 질문을 올려요. 그동안 아래 지난 질문에 답해 보세요.
           </p>
         </div>
       )}
 
-      <ul className="space-y-5">
-        {today.map((t) => {
-          const locked = now ? isUpcoming(t, now) : false;
-          const voted = state.votes[t.id];
-          const card = (
-            <div
-              className={`relative overflow-hidden rounded-[28px] p-6 text-white shadow-[0_12px_28px_-16px_rgba(0,0,0,0.45)] transition active:scale-[0.98] ${
-                locked ? "opacity-45 grayscale" : ""
-              }`}
-              style={{ background: categoryTheme[t.category].gradient }}
-            >
-              <div className="flex items-center justify-between text-[13px] font-medium text-white/85">
-                <span>{t.category}</span>
-                <span>{now ? timeLabel(t, now) : ""}</span>
-              </div>
-              <p className="mt-7 text-[25px] font-bold leading-[1.32] tracking-[-0.035em]">
-                {locked ? "곧 공개돼요" : t.title}
-              </p>
-              <div className="mt-7 min-h-[42px]">
-                {voted ? (
-                  <span className="text-[14px] font-medium text-white/90">
-                    투표 완료 · {mark(voted)} {voted === "pro" ? "긍정" : "부정"}
-                  </span>
-                ) : (
-                  !locked && (
-                    <span className="inline-flex rounded-full bg-white px-5 py-2.5 text-[15px] font-semibold text-ink">
-                      투표하기
-                    </span>
-                  )
-                )}
-              </div>
-            </div>
-          );
-          return <li key={t.id}>{locked ? card : <Link href={`/topic/${t.id}`}>{card}</Link>}</li>;
-        })}
-      </ul>
+      {now && hero && (
+        <div className="mt-6">
+          <QuestionCard topic={hero} now={now} myVote={state.votes[hero.id]} onVote={(s) => vote(hero.id, s)} hero />
+        </div>
+      )}
 
-      {now && <Popular now={now} />}
-
-      {past.length > 0 && (
-        <section className="mt-14">
-          <h2 className="text-[24px] font-bold tracking-[-0.035em]">지난 주제</h2>
-          <p className="mt-1 text-[12px] text-mute">마감된 주제도 투표하고 결과를 볼 수 있어요.</p>
-          <ul className="mt-4 divide-y divide-black/5 overflow-hidden rounded-[24px] bg-card">
-            {past.map((t) => (
-              <TopicRow key={t.id} topic={t} voted={state.votes[t.id]} />
+      {now && rest.length > 0 && (
+        <section className="mt-10">
+          <SectionTitle title={`다른 질문 ${rest.length}`} sub="오늘 열려 있는 질문이에요" />
+          <ul className="mt-3 space-y-3">
+            {rest.map((t) => (
+              <li key={t.id}>
+                <QuestionCard topic={t} now={now} myVote={state.votes[t.id]} onVote={(s) => vote(t.id, s)} />
+              </li>
             ))}
           </ul>
         </section>
       )}
 
-      <footer className="mt-12 space-y-2 text-center text-[12px] text-mute">
-        <p>주제는 AI가 매일 7시, 12시, 17시, 20시에 올려요.</p>
+      {now && <Popular now={now} votes={state.votes} />}
+
+      {past.length > 0 && (
+        <section className="mt-14">
+          <SectionTitle title="지난 질문" sub="마감된 질문도 답하고 결과를 볼 수 있어요" />
+          <ul className="mt-3 divide-y divide-line">
+            {past.map((t) => (
+              <PastRow key={t.id} topic={t} voted={state.votes[t.id]} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <footer className="mt-14 space-y-2 text-center text-[12px] text-faint">
+        <p>질문은 AI가 매일 7시, 12시, 17시, 20시에 올려요.</p>
         <Link href="/privacy" className="underline underline-offset-2">
           개인정보처리방침
         </Link>
@@ -123,7 +112,91 @@ export default function Home() {
   );
 }
 
-function Popular({ now }: { now: Date }) {
+function SectionTitle({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) {
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <div>
+        <h2 className="text-[22px] font-bold tracking-[-0.035em]">{title}</h2>
+        {sub && <p className="mt-0.5 text-[13px] text-mute">{sub}</p>}
+      </div>
+      {right}
+    </div>
+  );
+}
+
+/** 홈의 질문 카드: 질문을 읽고 그 자리에서 바로 답한다. 답하면 그 자리에서 결과가 열린다. */
+function QuestionCard({
+  topic,
+  now,
+  myVote,
+  onVote,
+  hero = false,
+}: {
+  topic: Topic;
+  now: Date;
+  myVote?: Side;
+  onVote: (s: Side) => void;
+  hero?: boolean;
+}) {
+  const href = `/topic/${topic.id}`;
+  const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
+  const con = topic.baseVotes.con + (myVote === "con" ? 1 : 0);
+  const opinionCount = topic.opinions.length;
+
+  return (
+    <article
+      className={`overflow-hidden rounded-[28px] bg-white ${
+        hero ? "shadow-[0_1px_2px_rgba(24,34,29,0.06),0_16px_40px_-20px_rgba(24,34,29,0.28)]" : "border border-line"
+      }`}
+    >
+      <div className={hero ? "p-6" : "p-5"}>
+        <Link href={href} className="block">
+          <div className="flex items-center justify-between">
+            <CategoryTag category={topic.category} />
+            <TimeLeft topic={topic} now={now} />
+          </div>
+          <h3
+            className={`mt-3 font-bold tracking-[-0.04em] text-ink ${
+              hero ? "text-[27px] leading-[1.3]" : "text-[20px] leading-[1.35]"
+            }`}
+          >
+            {topic.title}
+          </h3>
+          {hero && <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.6] text-mute">{topic.description}</p>}
+        </Link>
+
+        <div className={hero ? "mt-6" : "mt-4"}>
+          {myVote ? (
+            <>
+              <SplitResult pro={pro} con={con} me={myVote} ai={topic.ai.side} />
+              <Link
+                href={href}
+                className="mt-4 flex items-center justify-between rounded-2xl bg-card px-4 py-3.5 text-[15px] font-semibold active:bg-pro-soft"
+              >
+                <span>
+                  {verdict(myVote, topic.ai.side)}
+                  <span className="ml-1.5 font-medium text-mute">· 이유 보기</span>
+                </span>
+                <Chevron />
+              </Link>
+            </>
+          ) : (
+            <>
+              <VoteButtons onVote={onVote} />
+              {hero && (
+                <p className="mt-3 text-center text-[13px] text-faint">
+                  답하면 결과와 AI의 생각{opinionCount > 0 ? `, 의견 ${opinionCount}개` : ""}가 열려요
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function Popular({ now, votes }: { now: Date; votes: Record<string, Side> }) {
   const [range, setRange] = useState<"week" | "month">("week");
   const days = range === "week" ? 7 : 30;
   const ranked = topics
@@ -133,70 +206,87 @@ function Popular({ now }: { now: Date }) {
 
   return (
     <section className="mt-14">
-      <div className="flex items-center justify-between">
-        <h2 className="text-[24px] font-bold tracking-[-0.035em]">인기 주제</h2>
-        <div className="flex rounded-full bg-card p-1 text-[13px] font-semibold">
-          {(["week", "month"] as const).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRange(r)}
-              className={`rounded-full px-4 py-1.5 transition ${range === r ? "bg-white shadow-sm" : "text-mute"}`}
-            >
-              {r === "week" ? "주간" : "월간"}
-            </button>
-          ))}
-        </div>
-      </div>
-      <p className="mt-1 text-[12px] text-mute">참여한 사람 수(투표 + 의견) 순서예요.</p>
-      {ranked.length === 0 && (
-        <p className="mt-4 rounded-[24px] bg-card px-5 py-6 text-center text-[14px] leading-relaxed text-mute">
-          아직 집계된 참여가 없어요.
+      <SectionTitle
+        title="많이 참여한 질문"
+        right={
+          <div className="flex rounded-full bg-card p-1 text-[13px] font-semibold">
+            {(["week", "month"] as const).map((r) => (
+              <button
+                key={r}
+                onClick={() => setRange(r)}
+                className={`rounded-full px-3.5 py-1.5 transition ${range === r ? "bg-white text-ink shadow-sm" : "text-mute"}`}
+              >
+                {r === "week" ? "이번 주" : "이번 달"}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      {ranked.length === 0 ? (
+        <p className="mt-3 rounded-[22px] bg-card px-5 py-6 text-center text-[14px] leading-relaxed text-mute">
+          아직 모인 참여가 없어요.
           <br />
-          모두의 투표를 모으는 기능이 붙으면 여기에 보여요.
+          모두의 투표가 모이기 시작하면 여기에 순위가 생겨요.
         </p>
+      ) : (
+        <ol className="mt-3 divide-y divide-line">
+          {ranked.map((t, i) => (
+            <li key={t.id}>
+              <Link href={`/topic/${t.id}`} className="flex items-center gap-4 py-4 active:opacity-60">
+                <span className={`w-5 text-[22px] font-bold tracking-[-0.04em] ${i < 3 ? "text-pro" : "text-faint"}`}>
+                  {i + 1}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold">{t.title}</span>
+                  <span className="text-[13px] text-mute">
+                    {participation(t).toLocaleString()}명 참여{votes[t.id] ? " · 답함" : ""}
+                  </span>
+                </span>
+                <span className="text-faint">
+                  <Chevron />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
-      <ol className="mt-4 divide-y divide-black/5 overflow-hidden rounded-[24px] bg-card">
-        {ranked.map((t, i) => (
-          <li key={t.id}>
-            <Link href={`/topic/${t.id}`} className="flex items-center gap-4 px-5 py-4 active:bg-black/5">
-              <span className={`w-6 text-[20px] font-bold ${i === 0 ? "text-pro" : "text-con"}`}>{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-medium">{t.title}</span>
-                <span className="text-[12px] text-mute">{participation(t).toLocaleString()}명 참여</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ol>
     </section>
   );
 }
 
-// 지난 주제 한 줄. 투표 전에는 결과를 숨기는 원칙을 여기서도 지킨다.
-function TopicRow({ topic, voted }: { topic: Topic; voted?: "pro" | "con" }) {
+// 지난 질문 한 줄. 답하기 전에는 결과를 숨기는 원칙을 여기서도 지킨다.
+function PastRow({ topic, voted }: { topic: Topic; voted?: Side }) {
   const d = new Date(topic.postedAt);
   const total = topic.baseVotes.pro + topic.baseVotes.con + (voted ? 1 : 0);
   const proVotes = topic.baseVotes.pro + (voted === "pro" ? 1 : 0);
   const pro = total ? Math.round((proVotes / total) * 100) : 0;
   return (
     <li>
-      <Link href={`/topic/${topic.id}`} className="block px-5 py-4 active:bg-black/5">
-        <div className="flex items-center justify-between text-[12px] text-mute">
-          <span>
+      <Link href={`/topic/${topic.id}`} className="flex items-center gap-4 py-4 active:opacity-60">
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-medium text-faint">
             {d.getMonth() + 1}월 {d.getDate()}일 · {topic.category}
-          </span>
-          <span>{voted ? `${mark(voted)} 투표함` : "투표하고 결과 보기"}</span>
+          </p>
+          <p className="mt-1 text-[16px] font-semibold leading-snug">{topic.title}</p>
+          {voted ? (
+            <div className="mt-2 flex items-center gap-2 text-[12px] font-semibold">
+              <span className="text-pro">{pro}%</span>
+              <span className="flex h-1.5 flex-1 gap-[2px] overflow-hidden">
+                {pro > 0 && <span className="rounded-full bg-pro" style={{ width: `${pro}%` }} />}
+                {pro < 100 && <span className="flex-1 rounded-full bg-con-bar" />}
+              </span>
+              <span className="text-con">{100 - pro}%</span>
+              <span className="ml-1 flex items-center gap-1 text-mute">
+                나 <Mark side={voted} size={11} /> {label(voted)}
+              </span>
+            </div>
+          ) : (
+            <p className="mt-1 text-[13px] font-medium text-pro">답하고 결과 보기</p>
+          )}
         </div>
-        <p className="mt-1 text-[15px] font-medium leading-snug">{topic.title}</p>
-        {voted && total > 0 && (
-          <div className="mt-2 flex items-center gap-2 text-[12px] text-mute">
-            <span>○ {pro}%</span>
-            <span className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-con-soft">
-              <span className="bg-pro" style={{ width: `${pro}%` }} />
-            </span>
-            <span>✕ {100 - pro}%</span>
-          </div>
-        )}
+        <span className="text-faint">
+          <Chevron />
+        </span>
       </Link>
     </li>
   );

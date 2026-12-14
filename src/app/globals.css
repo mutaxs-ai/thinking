@@ -4,11 +4,15 @@
   --color-pro: #3e5248;
   --color-pro-soft: #e6ebe8;
   --color-con: #6e8479;
-  --color-con-soft: #e6ebe8;
-  --color-ink: #1f2b25;
-  --color-mute: #626d67;
+  --color-con-bar: #cfd9d3;
+  --color-ink: #18221d;
+  --color-ink-2: #3b4640;
+  --color-mute: #6b756f;
+  --color-faint: #9aa39e;
   --color-canvas: #ffffff;
-  --color-card: #f2f4f3;
+  --color-card: #f3f5f4;
+  --color-line: #e7ebe9;
+  --color-ai: #24312a;
   --font-sans: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
 
@@ -23,7 +27,15 @@ body {
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.015em;
+  font-feature-settings: "tnum" 1;
 }
+
+/* 투표 직후 결과가 부드럽게 열린다 */
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.reveal { animation: reveal 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 @keyframes wx-fall {
   from { transform: translateY(-10vh); }
@@ -33,4 +45,5 @@ body {
 .wx-flake { animation: wx-fall 7s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .wx-drop, .wx-flake { animation: none; display: none; }
+  .reveal { animation: none; }
 }

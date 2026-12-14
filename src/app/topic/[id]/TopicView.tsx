@@ -1,196 +1,132 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { aiGradient, categoryTheme, mark, sideStyle } from "@/lib/theme";
+import { label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-
-const label = (s: Side) => (s === "pro" ? "긍정" : "부정");
-const textColor = (s: Side) => (s === "pro" ? "text-pro" : "text-con");
+import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow } from "../../ui";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
+  const now = useNow();
   const myVote = state.votes[topic.id];
-  const theme = categoryTheme[topic.category];
 
-  const counts = {
-    pro: topic.baseVotes.pro + (myVote === "pro" ? 1 : 0),
-    con: topic.baseVotes.con + (myVote === "con" ? 1 : 0),
-  };
-  const total = counts.pro + counts.con;
-  const proPct = total ? Math.round((counts.pro / total) * 100) : 0;
-  const conPct = total ? 100 - proPct : 0;
-  const majority: Side | null = proPct === conPct ? null : proPct > conPct ? "pro" : "con";
+  const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
+  const con = topic.baseVotes.con + (myVote === "con" ? 1 : 0);
+  const total = pro + con;
+  const opinions = [...(state.opinions[topic.id] ?? []), ...topic.opinions];
 
   return (
-    <main className="pb-20">
-      <header className="px-6 pb-10 pt-6 text-white" style={{ background: theme.gradient }}>
-        <Link href="/" className="text-[15px] font-medium text-white/90">
-          ‹ 오늘의 생각
+    <main className={myVote ? "pb-40" : "pb-16"}>
+      {/* 위쪽 막대: 스크롤해도 뒤로 갈 수 있게 */}
+      <nav className="sticky top-0 z-20 flex h-12 items-center bg-white/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <Link href="/" className="flex items-center gap-0.5 px-2 py-2 text-[16px] font-medium text-pro">
+          <Chevron dir="left" size={18} />
+          오늘의 질문
         </Link>
-        <p className="mt-10 text-[13px] font-medium text-white/80">{topic.category}</p>
-        <h1 className="mt-2 text-[30px] font-semibold leading-[1.25] tracking-[-0.03em]">{topic.title}</h1>
-        <p className="mt-4 text-[15px] leading-relaxed text-white/90">{topic.description}</p>
+      </nav>
+
+      <header className="px-5 pb-8 pt-4">
+        <div className="flex items-center justify-between">
+          <CategoryTag category={topic.category} />
+          {now && <TimeLeft topic={topic} now={now} />}
+        </div>
+        <h1 className="mt-4 text-[30px] font-bold leading-[1.28] tracking-[-0.045em]">{topic.title}</h1>
+        <p className="mt-4 text-[16px] leading-[1.7] text-ink-2">{topic.description}</p>
       </header>
 
-      <div className="-mt-5 rounded-t-[28px] bg-canvas px-6 pt-8">
+      <div className="px-5">
         {!myVote ? (
-          <section>
-            <p className="text-center text-[15px] font-semibold text-mute">당신의 생각은?</p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {(["pro", "con"] as Side[]).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => vote(topic.id, s)}
-                  className="rounded-[22px] py-6 text-[20px] font-semibold shadow-[0_8px_20px_-12px_rgba(0,0,0,0.3)] transition active:scale-95"
-                  style={sideStyle(s)}
-                >
-                  <span className="mr-1.5 text-[17px]">{mark(s)}</span>
-                  {label(s)}
-                </button>
-              ))}
-            </div>
-            <p className="mt-10 text-center text-[13px] leading-relaxed text-mute">
-              투표하면 결과와 AI의 생각,
-              <br />
-              다른 사람들의 의견이 열려요.
+          <section className="rounded-[28px] bg-card p-5">
+            <p className="mb-4 text-center text-[17px] font-bold tracking-[-0.03em]">당신의 생각은?</p>
+            <VoteButtons onVote={(s) => vote(topic.id, s)} size="lg" />
+            <p className="mt-4 text-center text-[13px] leading-relaxed text-mute">
+              답하면 결과와 AI의 생각, 다른 사람들의 의견이 열려요
             </p>
           </section>
         ) : (
-          <div className="space-y-5">
-            <ResultCard proPct={proPct} conPct={conPct} total={total} myVote={myVote} sampleVotes={topic.baseVotes.pro + topic.baseVotes.con > 0} />
-            <AiCard topic={topic} majority={majority} majorityPct={Math.max(proPct, conPct)} myVote={myVote} />
-            <OpinionForm
-              side={myVote}
-              nickname={state.nickname}
-              onNickname={setNickname}
-              onSubmit={(text) => addOpinion(topic.id, text)}
-            />
-            <OpinionList
-              opinions={[...(state.opinions[topic.id] ?? []), ...topic.opinions]}
-              likes={state.likes}
-              onLike={toggleLike}
-            />
+          <div className="space-y-8">
+            <section>
+              <SplitResult pro={pro} con={con} me={myVote} ai={topic.ai.side} big />
+              <p className="mt-3 text-[13px] text-mute">
+                {total <= 1 ? "아직 나 혼자 답했어요. 첫 번째 생각이에요." : `${total.toLocaleString()}명 참여`}
+              </p>
+            </section>
+
+            <AiCard topic={topic} myVote={myVote} />
+
+            <OpinionList opinions={opinions} likes={state.likes} onLike={toggleLike} />
           </div>
         )}
       </div>
+
+      {myVote && (
+        <Composer
+          side={myVote}
+          nickname={state.nickname}
+          onNickname={setNickname}
+          onSubmit={(text) => addOpinion(topic.id, text)}
+        />
+      )}
     </main>
   );
 }
 
-function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-[24px] bg-card p-6 ${className}`}>{children}</section>;
-}
-
-function ResultCard({
-  proPct,
-  conPct,
-  total,
-  myVote,
-  sampleVotes,
-}: {
-  proPct: number;
-  conPct: number;
-  total: number;
-  myVote: Side;
-  sampleVotes: boolean;
-}) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
-
-  return (
-    <Card>
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-[13px] font-semibold text-pro">긍정</p>
-          <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] text-pro">{proPct}%</p>
-        </div>
-        <div className="text-right">
-          <p className="text-[13px] font-semibold text-con">부정</p>
-          <p className="text-[40px] font-semibold leading-none tracking-[-0.04em] text-con">{conPct}%</p>
-        </div>
-      </div>
-      <div className="mt-5 flex h-3 gap-1">
-        <div
-          className="rounded-full transition-[width] duration-700 ease-out"
-          style={{ width: shown ? `${proPct}%` : "0%", background: sideStyle("pro").background }}
-        />
-        <div
-          className="rounded-full transition-[width] duration-700 ease-out"
-          style={{ width: shown ? `${conPct}%` : "0%", background: sideStyle("con").background }}
-        />
-      </div>
-      <p className="mt-4 text-[13px] text-mute">
-        {total.toLocaleString()}명 참여{total > 1 && sampleVotes ? " (나 빼고는 예시)" : ""} · 나는{" "}
-        <span className={`font-semibold ${textColor(myVote)}`}>{mark(myVote)} {label(myVote)}</span>
-      </p>
-    </Card>
-  );
-}
-
-function AiCard({
-  topic,
-  majority,
-  majorityPct,
-  myVote,
-}: {
-  topic: Topic;
-  majority: Side | null;
-  majorityPct: number;
-  myVote: Side;
-}) {
+/** AI의 목소리는 화면에서 가장 진한 카드 하나로만 나온다. 사람들 의견(밝은 색)과 한눈에 구분된다. */
+function AiCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
   const ai = topic.ai;
-  const split = majority !== null && majority !== ai.side;
-  const meWithAi = myVote === ai.side;
+  const same = myVote === ai.side;
 
   return (
-    <section
-      className="rounded-[24px] p-6 text-white"
-      style={{ background: aiGradient }}
-    >
-      <div className="flex items-center justify-between">
-        <p className="text-[13px] font-semibold text-white/70">AI의 생각</p>
-        {split && (
-          <span className="rounded-full bg-white/15 px-3 py-1 text-[12px] font-semibold">AI와 사람이 갈렸어요</span>
-        )}
+    <section className="reveal rounded-[28px] bg-ai p-6 text-white">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-[13px] font-bold">AI</span>
+        <div>
+          <p className="text-[13px] font-medium text-white/60">AI의 생각</p>
+          <p className="text-[13px] font-semibold text-white/90">
+            {same ? "당신과 같은 쪽이에요" : "당신과 다른 쪽이에요"}
+          </p>
+        </div>
       </div>
-      <p className="mt-3 text-[28px] font-semibold tracking-[-0.03em]">
-        <span>{mark(ai.side)} {label(ai.side)}</span>
-        <span className="ml-2 text-[15px] font-medium text-white/65">{ai.confidence}% 확신</span>
-      </p>
-      <ul className="mt-4 space-y-3 text-[15px] leading-relaxed text-white/90">
-        {ai.reasons.map((r) => (
-          <li key={r}>{r}</li>
-        ))}
-      </ul>
-      <p className="mt-5 text-[13px] leading-relaxed text-white/65">{ai.humanAngle}</p>
 
-      <div className="mt-6 grid grid-cols-3 gap-2 rounded-[18px] bg-white/10 p-2 text-center">
-        <Compare title="사람들" value={majority ? `${mark(majority)} ${majorityPct}%` : "반반"} />
-        <Compare title="AI" value={`${mark(ai.side)} ${label(ai.side)}`} />
-        <Compare title="나" value={`${mark(myVote)} ${label(myVote)}`} />
+      <div className="mt-5 flex items-center gap-2.5">
+        <Mark side={ai.side} size={26} stroke={2.6} />
+        <span className="text-[30px] font-bold tracking-[-0.04em]">{label(ai.side)}</span>
       </div>
-      <p className="mt-4 text-center text-[15px] font-semibold">
-        {meWithAi ? "당신은 AI와 같은 생각이에요" : "당신은 AI와 다르게 생각했어요"}
-      </p>
+
+      {/* 확신 정도: 50%면 반반, 100%면 완전히 확신 */}
+      <div className="mt-4">
+        <div className="flex justify-between text-[12px] font-medium text-white/60">
+          <span>확신</span>
+          <span className="text-white">{ai.confidence}%</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/12">
+          <div className="h-full rounded-full bg-white/85" style={{ width: `${ai.confidence}%` }} />
+        </div>
+      </div>
+
+      <ol className="mt-6 space-y-3.5">
+        {ai.reasons.map((r, i) => (
+          <li key={r} className="flex gap-3 text-[15px] leading-[1.6] text-white/92">
+            <span className="mt-[3px] flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/12 text-[11px] font-bold">
+              {i + 1}
+            </span>
+            <span>{r}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-6 border-t border-white/12 pt-4">
+        <p className="text-[12px] font-semibold text-white/50">AI가 놓쳤을지 모르는 것</p>
+        <p className="mt-1 text-[14px] leading-[1.6] text-white/75">{ai.humanAngle}</p>
+      </div>
     </section>
   );
 }
 
-function Compare({ title, value }: { title: string; value: string }) {
-  return (
-    <div className="py-2">
-      <p className="text-[12px] text-white/65">{title}</p>
-      <p className="mt-0.5 text-[15px] font-semibold">{value}</p>
-    </div>
-  );
-}
-
-function OpinionForm({
+/** 화면 아래에 붙어 있는 의견 입력창 (메신저처럼) */
+function Composer({
   side,
   nickname,
   onNickname,
@@ -202,48 +138,69 @@ function OpinionForm({
   onSubmit: (text: string) => void;
 }) {
   const [text, setText] = useState("");
+  const [editName, setEditName] = useState(false);
   const [sent, setSent] = useState(false);
   const max = 200;
 
   return (
-    <Card>
-      <p className="text-[17px] font-semibold">왜 그렇게 생각했나요?</p>
-      <form
-        className="mt-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const t = text.trim();
-          if (!t) return;
-          onSubmit(t);
-          setText("");
-          setSent(true);
-        }}
-      >
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value.slice(0, max))}
-          rows={3}
-          placeholder={`${label(side)}을 고른 이유를 한 줄로`}
-          className="w-full resize-none rounded-[16px] bg-white px-4 py-3 text-[15px] outline-none placeholder:text-mute"
-        />
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            value={nickname}
-            onChange={(e) => onNickname(e.target.value.slice(0, 12))}
-            placeholder="닉네임"
-            className="min-w-0 flex-1 rounded-full bg-white px-4 py-2.5 text-[14px] outline-none placeholder:text-mute"
+    <div className="fixed inset-x-0 bottom-0 z-30">
+      <div className="mx-auto max-w-md border-t border-line bg-white/92 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-2.5 backdrop-blur-xl">
+        <div className="mb-2 flex items-center gap-1.5 px-1 text-[12px] text-mute">
+          {editName ? (
+            <input
+              autoFocus
+              value={nickname}
+              onChange={(e) => onNickname(e.target.value.slice(0, 12))}
+              onBlur={() => setEditName(false)}
+              placeholder="닉네임 (12자까지)"
+              className="w-40 rounded-full bg-card px-3 py-1 text-[12px] text-ink outline-none"
+            />
+          ) : (
+            <>
+              <span className="flex items-center gap-1 font-semibold text-pro">
+                <Mark side={side} size={11} /> {label(side)}
+              </span>
+              <span>· {nickname ? `‘${nickname}’ 이름으로` : "익명으로"} 올라가요</span>
+              <button onClick={() => setEditName(true)} className="ml-1 font-semibold text-ink-2 underline underline-offset-2">
+                닉네임 바꾸기
+              </button>
+            </>
+          )}
+          {sent && !editName && <span className="ml-auto font-semibold text-pro">올라갔어요</span>}
+        </div>
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const t = text.trim();
+            if (!t) return;
+            onSubmit(t);
+            setText("");
+            setSent(true);
+          }}
+        >
+          <textarea
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value.slice(0, max));
+              setSent(false);
+            }}
+            rows={1}
+            placeholder="왜 그렇게 생각했나요?"
+            className="max-h-28 min-h-[44px] flex-1 resize-none rounded-[22px] bg-card px-4 py-[11px] text-[16px] leading-[1.4] outline-none [field-sizing:content] placeholder:text-faint"
           />
           <button
             disabled={!text.trim()}
-            className="rounded-full px-5 py-2.5 text-[14px] font-semibold transition disabled:opacity-30"
-            style={sideStyle(side)}
+            aria-label="올리기"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pro text-white transition active:scale-95 disabled:bg-con-bar"
           >
-            올리기
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+              <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
-        </div>
-        {sent && <p className="mt-3 text-[13px] text-mute">의견이 올라갔어요.</p>}
-      </form>
-    </Card>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -262,63 +219,87 @@ function OpinionList({
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("likes");
 
+  const count = (f: Filter) => opinions.filter((o) => f === "all" || o.side === f).length;
+
   const list = useMemo(() => {
     const withLikes = opinions.map((o) => ({ ...o, likes: o.likes + (likes[o.id] ? 1 : 0) }));
     return withLikes
       .filter((o) => filter === "all" || o.side === filter)
       .sort((a, b) =>
-        sort === "likes"
-          ? b.likes - a.likes
-          : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        sort === "likes" ? b.likes - a.likes : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
   }, [opinions, likes, filter, sort]);
 
   return (
-    <section className="pt-4">
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex rounded-full bg-card p-1 text-[13px] font-semibold">
-          {(["all", "pro", "con"] as Filter[]).map((f) => (
-            <button
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`rounded-full px-4 py-1.5 transition ${
-                filter === f ? "bg-white shadow-sm" : "text-mute"
-              }`}
-            >
-              {f === "all" ? "전체" : `${mark(f)} ${label(f)}`}
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={() => setSort(sort === "likes" ? "recent" : "likes")}
-          className="text-[13px] font-medium text-mute"
-        >
-          {sort === "likes" ? "공감순" : "최신순"}
+    <section>
+      <div className="flex items-end justify-between">
+        <h2 className="text-[22px] font-bold tracking-[-0.035em]">
+          사람들의 생각 <span className="text-mute">{opinions.length}</span>
+        </h2>
+        <button onClick={() => setSort(sort === "likes" ? "recent" : "likes")} className="pb-0.5 text-[13px] font-semibold text-mute">
+          {sort === "likes" ? "공감순" : "최신순"} ⇅
         </button>
       </div>
 
+      <div className="mt-3 flex gap-2">
+        {(["all", "pro", "con"] as Filter[]).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilter(f)}
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${
+              filter === f ? "bg-ink text-white" : "bg-card text-ink-2"
+            }`}
+          >
+            {f !== "all" && <Mark side={f} size={11} />}
+            {f === "all" ? "전체" : label(f)}
+            <span className={filter === f ? "text-white/60" : "text-faint"}>{count(f)}</span>
+          </button>
+        ))}
+      </div>
+
       {list.length === 0 ? (
-        <p className="py-10 text-center text-[15px] text-mute">아직 의견이 없어요. 첫 의견을 남겨 주세요.</p>
+        <p className="py-12 text-center text-[15px] leading-relaxed text-mute">
+          아직 의견이 없어요.
+          <br />
+          아래에서 첫 생각을 남겨 주세요.
+        </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="mt-2 divide-y divide-line">
           {list.map((o) => {
             const sample = !o.id.startsWith("me-");
+            const liked = !!likes[o.id];
             return (
-              <li key={o.id} className="rounded-[20px] bg-card p-5">
-                <div className="flex items-center gap-2 text-[13px]">
-                  <span className={`font-semibold ${textColor(o.side)}`}>
-                    {mark(o.side)} {label(o.side)}
-                  </span>
-                  <span className="text-mute">{o.author}</span>
-                  {sample && <span className="ml-auto text-[11px] text-mute/70">예시</span>}
-                </div>
-                <p className="mt-2 text-[15px] leading-relaxed">{o.text}</p>
-                <button
-                  onClick={() => onLike(o.id)}
-                  className={`mt-3 text-[13px] font-medium ${likes[o.id] ? "text-ink" : "text-mute"}`}
+              <li key={o.id} className="flex gap-3 py-4">
+                <span
+                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+                    o.side === "pro" ? "bg-pro text-white" : "bg-con-bar text-pro"
+                  }`}
                 >
-                  {likes[o.id] ? "♥" : "♡"} {o.likes}
-                </button>
+                  <Mark side={o.side} size={13} stroke={2.6} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-[13px]">
+                    <span className="font-semibold">{o.author}</span>
+                    <span className="text-faint">· {label(o.side)}</span>
+                    {sample && <span className="text-faint">· 예시</span>}
+                  </div>
+                  <p className="mt-1 text-[16px] leading-[1.6]">{o.text}</p>
+                  <button
+                    onClick={() => onLike(o.id)}
+                    className={`mt-2 flex items-center gap-1 text-[13px] font-semibold ${liked ? "text-pro" : "text-faint"}`}
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
+                      <path
+                        d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+                        fill={liked ? "currentColor" : "none"}
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    공감 {o.likes}
+                  </button>
+                </div>
               </li>
             );
           })}
