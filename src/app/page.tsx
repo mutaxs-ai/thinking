@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
-import { categoryDot, categoryTint, categoryTintLight, label } from "@/lib/theme";
+import { categoryDot, categoryTint, categoryTintLight, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
@@ -148,7 +148,10 @@ function QuestionCard({
       className={`overflow-hidden rounded-[28px] ${
         hero ? "shadow-[0_1px_2px_rgba(24,34,29,0.06),0_16px_40px_-20px_rgba(24,34,29,0.3)]" : ""
       }`}
-      style={{ background: hero ? categoryTint[topic.category] : categoryTintLight[topic.category] }}
+      style={{
+        background: hero ? categoryTint[topic.category] : categoryTintLight[topic.category],
+        ...categoryVars(topic.category),
+      }}
     >
       <div className={hero ? "p-6" : "p-5"}>
         <Link href={href} className="block">
@@ -157,13 +160,13 @@ function QuestionCard({
             <TimeLeft topic={topic} now={now} />
           </div>
           <h3
-            className={`mt-3 font-bold tracking-[-0.04em] ${hero ? "text-ink" : "text-ink-2"} ${
+            className={`mt-3 font-[680] tracking-[-0.035em] text-[var(--c-strong)] ${
               hero ? "text-[27px] leading-[1.3]" : "text-[20px] leading-[1.35]"
             }`}
           >
             {topic.title}
           </h3>
-          {hero && <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.6] text-mute">{topic.description}</p>}
+          {hero && <p className="mt-2.5 line-clamp-3 text-[15px] leading-[1.6] text-[var(--c-body)]">{topic.description}</p>}
         </Link>
 
         <div className={hero ? "mt-6" : "mt-4"}>
@@ -172,11 +175,11 @@ function QuestionCard({
               <SplitResult pro={pro} con={con} me={myVote} ai={topic.ai.side} />
               <Link
                 href={href}
-                className="mt-4 flex items-center justify-between rounded-2xl bg-white/75 px-4 py-3.5 text-[15px] font-semibold active:bg-white"
+                className="mt-4 flex items-center justify-between rounded-2xl bg-white/75 px-4 py-3.5 text-[15px] font-semibold text-[var(--c-strong)] active:bg-white"
               >
                 <span>
                   {verdict(myVote, topic.ai.side)}
-                  <span className="ml-1.5 font-medium text-mute">· 이유 보기</span>
+                  <span className="ml-1.5 font-medium text-[var(--c-soft)]">· 이유 보기</span>
                 </span>
                 <Chevron />
               </Link>
@@ -185,7 +188,7 @@ function QuestionCard({
             <>
               <VoteButtons onVote={onVote} />
               {hero && (
-                <p className="mt-3 text-center text-[13px] text-mute">
+                <p className="mt-3 text-center text-[13px] text-[var(--c-soft)]">
                   답하면 결과와 AI의 생각{opinionCount > 0 ? `, 의견 ${opinionCount}개` : ""}가 열려요
                 </p>
               )}

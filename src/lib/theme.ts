@@ -1,3 +1,4 @@
+import type React from "react";
 import type { Topic } from "./topics";
 
 // 띵킹은 흰 바탕 + 차분한 세이지 녹색 한 가지 색만 쓴다. 밝기만 달리해서 구분한다.
@@ -34,5 +35,18 @@ export const categoryTintLight: Record<Topic["category"], string> = {
   "철학·윤리": "#eff2f7",
   "가벼운 주제": "#f7f3ed",
 };
+
+// 바탕색과 어울리는 글씨색: 검정 대신 같은 색의 아주 진한 톤(제목) / 중간 톤(설명) / 연한 톤(작은 글씨)
+export const categoryText: Record<Topic["category"], { strong: string; body: string; soft: string }> = {
+  "사회·시사": { strong: "#1e3027", body: "#43574c", soft: "#637a6d" },
+  "철학·윤리": { strong: "#212b40", body: "#48536b", soft: "#68738c" },
+  "가벼운 주제": { strong: "#382a1b", body: "#5e4d3a", soft: "#85715a" },
+};
+
+/** 카드 안에서 쓸 글씨색 변수 (--c-strong, --c-body, --c-soft) */
+export function categoryVars(c: Topic["category"]) {
+  const t = categoryText[c];
+  return { "--c-strong": t.strong, "--c-body": t.body, "--c-soft": t.soft } as React.CSSProperties;
+}
 
 export const label = (s: "pro" | "con") => (s === "pro" ? "긍정" : "부정");
