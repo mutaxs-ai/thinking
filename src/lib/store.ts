@@ -1,6 +1,6 @@
 "use client";
 
-// 지금은 내 브라우저에만 저장한다. 서버(데이터베이스)를 붙이면 이 파일만 바꾸면 된다.
+// 지금은 내 브라우저에만 저장한다. 닉네임은 한 번 정하면 이 기기에서 계속 기억된다. 서버(데이터베이스)를 붙이면 이 파일만 바꾸면 된다.
 
 import { useCallback, useSyncExternalStore } from "react";
 import type { Opinion, Side } from "./topics";
@@ -50,6 +50,8 @@ export function useStore() {
 
   const setNickname = useCallback((nickname: string) => {
     write({ ...read(), nickname });
+    // 휴대폰이 저장 공간을 정리할 때 닉네임·기록이 지워지지 않게 '오래 보관'을 요청한다
+    navigator.storage?.persist?.().catch(() => {});
   }, []);
 
   const addOpinion = useCallback((topicId: string, text: string) => {
