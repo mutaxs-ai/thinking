@@ -1,7 +1,7 @@
 // 앱을 열 때 보이는 시작 화면.
-// 공이 콩콩 튀어 들어와 T를 세우고, 물결을 그리며 지나가 i의 점이 된다 → "AI와 우리들의 생각" → 2초 머묾 → 부드럽게 사라짐.
+// 공이 콩콩 튀어 들어와 T를 세우고, 물결을 그리며 지나가 i의 점이 된다 → "AI와 우리들의 생각" → 1초 머묾 → 부드럽게 사라짐.
 // 자바스크립트 없이 CSS 애니메이션만 쓴다. 레이아웃은 앱을 처음 열 때만 그려지므로 화면 이동 때는 다시 나오지 않는다.
-// 타이밍은 globals.css 의 sp-* 키프레임 (전체 5.2초).
+// 타이밍은 globals.css 의 sp-* 키프레임 (전체 4.2초).
 export default function Splash() {
   return (
     <div aria-hidden className="splash fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white">
