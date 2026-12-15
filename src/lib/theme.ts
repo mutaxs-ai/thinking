@@ -16,30 +16,30 @@ export const ink = {
 };
 
 // 주제 종류마다 다른 색. 셋 다 같은 차분한 톤(채도·밝기를 맞춤)이라 함께 있어도 튀지 않는다.
-// 사회·시사 = 세이지 녹색, 철학·윤리 = 먼지 낀 파랑, 가벼운 주제 = 따뜻한 모래색
+// 사회·시사 = 세이지 녹색, 철학·윤리 = 차분한 붉은색(liam은 파랑을 싫어함), 가벼운 주제 = 따뜻한 모래색
 export const categoryDot: Record<Topic["category"], string> = {
   "사회·시사": "#3e5248",
-  "철학·윤리": "#4a5874",
+  "철학·윤리": "#8a4c49",
   "가벼운 주제": "#86694a",
 };
 
 // 카드 바탕: 오늘 질문은 진하게, 지난 질문은 연하게
 export const categoryTint: Record<Topic["category"], string> = {
   "사회·시사": "linear-gradient(160deg, #cddfd3 0%, #e2ece5 100%)",
-  "철학·윤리": "linear-gradient(160deg, #d4dcea 0%, #e7ecf4 100%)",
+  "철학·윤리": "linear-gradient(160deg, #ecd5d1 0%, #f5e8e5 100%)",
   "가벼운 주제": "linear-gradient(160deg, #ebdfce 0%, #f4eee5 100%)",
 };
 
 export const categoryTintLight: Record<Topic["category"], string> = {
   "사회·시사": "#eef4f0",
-  "철학·윤리": "#eff2f7",
+  "철학·윤리": "#f9efed",
   "가벼운 주제": "#f7f3ed",
 };
 
 // 바탕색과 어울리는 글씨색: 검정 대신 같은 색의 아주 진한 톤(제목) / 중간 톤(설명) / 연한 톤(작은 글씨)
 export const categoryText: Record<Topic["category"], { strong: string; body: string; soft: string }> = {
   "사회·시사": { strong: "#1e3027", body: "#43574c", soft: "#637a6d" },
-  "철학·윤리": { strong: "#212b40", body: "#48536b", soft: "#68738c" },
+  "철학·윤리": { strong: "#3d1f1c", body: "#6b4441", soft: "#906763" },
   "가벼운 주제": { strong: "#382a1b", body: "#5e4d3a", soft: "#85715a" },
 };
 
