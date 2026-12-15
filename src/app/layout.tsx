@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import RegisterSW from "./RegisterSW";
+import Splash from "./Splash";
 
 export const metadata: Metadata = {
   title: "Thinking - AI와 우리들의 생각",
@@ -19,6 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="ko" className="h-full antialiased">
       <body className="min-h-full">
         <RegisterSW />
+        <Splash />
         <div className="mx-auto min-h-screen max-w-md">{children}</div>
       </body>
     </html>
