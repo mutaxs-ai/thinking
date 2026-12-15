@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { categoryTint, categoryVars, label } from "@/lib/theme";
+import { categoryTintLight, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
+import { CategoryTag, Chevron, Mark, Mascot, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
@@ -25,26 +25,29 @@ export default function TopicView({ topic }: { topic: Topic }) {
     <main className={myVote ? "pb-40" : "pb-16"}>
       {/* 위쪽 막대: 스크롤해도 뒤로 갈 수 있게 */}
       <nav className="sticky top-0 z-20 flex h-12 items-center bg-white/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <Link href="/" className="flex items-center gap-0.5 px-2 py-2 text-[16px] font-medium text-pro">
+        <Link href="/" className="cute flex items-center gap-0.5 px-2 py-2 text-[17px] text-pro">
           <Chevron dir="left" size={18} />
           오늘의 질문
         </Link>
       </nav>
 
-      <header className="mx-3 mb-6 rounded-[30px] px-5 pb-7 pt-5" style={{ background: categoryTint[topic.category], ...categoryVars(topic.category) }}
+      <header className="mx-3 mb-6 rounded-[30px] px-5 pb-7 pt-5" style={{ background: categoryTintLight[topic.category], ...categoryVars(topic.category) }}
       >
         <div className="flex items-center justify-between">
           <CategoryTag category={topic.category} />
           {now && <TimeLeft topic={topic} now={now} />}
         </div>
-        <h1 className="mt-4 text-[30px] font-[680] leading-[1.28] tracking-[-0.04em] text-[var(--c-strong)]">{topic.title}</h1>
+        <h1 className="cute mt-4 text-[30px] leading-[1.3] text-[var(--c-strong)]">{topic.title}</h1>
         <p className="mt-4 text-[16px] leading-[1.7] text-[var(--c-body)]">{topic.description}</p>
       </header>
 
       <div className="px-5">
         {!myVote ? (
-          <section className="rounded-[28px] bg-card p-5">
-            <p className="mb-4 text-center text-[17px] font-bold tracking-[-0.03em]">당신의 생각은?</p>
+          <section className="rounded-[30px] bg-white p-5 pb-6 shadow-[0_12px_30px_-14px_rgba(60,90,70,0.35)]">
+            <div className="mb-5 flex flex-col items-center">
+              <Mascot size={58} mood="think" className="bob" />
+              <p className="cute mt-1 text-[21px]">당신의 생각은?</p>
+            </div>
             <VoteButtons
               onVote={(s) => {
                 vote(topic.id, s);
@@ -60,7 +63,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           <div className="space-y-8">
             <section>
               <SplitResult pro={pro} con={con} me={myVote} ai={topic.ai.side} big />
-              <p className="mt-3 text-[13px] text-mute">
+              <p className="mt-3 text-center text-[13px] text-mute">
                 {total <= 1 ? "아직 나 혼자 답했어요. 첫 번째 생각이에요." : `${total.toLocaleString()}명 참여`}
               </p>
             </section>
@@ -106,20 +109,20 @@ function AiCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
   const same = myVote === ai.side;
 
   return (
-    <section className="reveal rounded-[28px] bg-ai p-6 text-white">
+    <section className="reveal rounded-[30px] bg-ai p-6 text-white">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/12 text-[13px] font-bold">AI</span>
+        <span className="cute flex h-10 w-10 items-center justify-center rounded-full bg-white text-[15px] text-ai">AI</span>
         <div>
           <p className="text-[13px] font-medium text-white/60">AI의 생각</p>
           <p className="text-[13px] font-semibold text-white/90">
-            {same ? "당신과 같은 쪽이에요" : "당신과 다른 쪽이에요"}
+            {same ? "🤝 당신과 같은 생각이에요" : "⚡ 당신과 다른 생각이에요"}
           </p>
         </div>
       </div>
 
       <div className="mt-5 flex items-center gap-2.5">
         <Mark side={ai.side} size={26} stroke={2.6} />
-        <span className="text-[30px] font-bold tracking-[-0.04em]">{label(ai.side)}</span>
+        <span className="cute text-[32px]">{label(ai.side)}</span>
       </div>
 
       {/* 확신 정도: 50%면 반반, 100%면 완전히 확신 */}
@@ -129,7 +132,7 @@ function AiCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
           <span className="text-white">{ai.confidence}%</span>
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/12">
-          <div className="h-full rounded-full bg-white/85" style={{ width: `${ai.confidence}%` }} />
+          <div className={`h-full rounded-full ${ai.side === "pro" ? "bg-pro-ball" : "bg-con-ball"}`} style={{ width: `${ai.confidence}%` }} />
         </div>
       </div>
 
@@ -229,7 +232,7 @@ function Composer({
           <button
             disabled={!text.trim()}
             aria-label="올리기"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pro text-white transition active:scale-95 disabled:bg-con-bar"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-pro text-white transition active:scale-95 disabled:bg-[#cfe0d4]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
               <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -257,9 +260,10 @@ function FirstOpinionPrompt({
     sameAsAi ? "AI와 같은 쪽이지만 이유는 조금 달라요. " : "AI와 다르게 생각한 이유는 ",
   ];
   return (
-    <section className="reveal rounded-[28px] border border-dashed border-con-bar px-6 py-7 text-center">
-      <p className="text-[13px] font-semibold text-mute">아직 아무도 의견을 남기지 않았어요</p>
-      <p className="mt-2 text-[22px] font-[680] leading-[1.35] tracking-[-0.035em]">
+    <section className="reveal rounded-[30px] border-2 border-dashed border-[#cfe0d4] px-6 py-7 text-center">
+      <Mascot size={52} mood="happy" className="mx-auto" />
+      <p className="mt-1 text-[13px] font-semibold text-mute">아직 아무도 의견을 남기지 않았어요</p>
+      <p className="cute mt-2 text-[23px] leading-[1.35]">
         왜 {label(side)}을 골랐나요?
       </p>
       <p className="mt-2 text-[14px] leading-relaxed text-mute">
@@ -270,7 +274,7 @@ function FirstOpinionPrompt({
           <button
             key={t}
             onClick={() => onStart(t)}
-            className="rounded-full bg-card px-4 py-2.5 text-[14px] font-semibold text-ink-2 transition active:scale-95 active:bg-pro-soft"
+            className="cute rounded-full bg-card px-4 py-2.5 text-[15px] text-ink-2 transition active:scale-95 active:bg-pro-soft"
           >
             {t.trim().replace(/\.$/, "")}…
           </button>
@@ -309,8 +313,8 @@ function OpinionList({
   return (
     <section>
       <div className="flex items-end justify-between">
-        <h2 className="text-[22px] font-bold tracking-[-0.035em]">
-          사람들의 생각 <span className="text-mute">{opinions.length}</span>
+        <h2 className="cute text-[23px]">
+          사람들의 생각 💬 <span className="text-mute">{opinions.length}</span>
         </h2>
         <button onClick={() => setSort(sort === "likes" ? "recent" : "likes")} className="pb-0.5 text-[13px] font-semibold text-mute">
           {sort === "likes" ? "공감순" : "최신순"} ⇅
@@ -323,7 +327,7 @@ function OpinionList({
             key={f}
             onClick={() => setFilter(f)}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${
-              filter === f ? "bg-pro text-white" : "bg-card text-ink-2"
+              filter === f ? (f === "con" ? "bg-con text-white" : "bg-pro text-white") : "bg-card text-ink-2"
             }`}
           >
             {f !== "all" && <Mark side={f} size={11} />}
@@ -348,7 +352,7 @@ function OpinionList({
               <li key={o.id} className="flex gap-3 py-4">
                 <span
                   className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                    o.side === "pro" ? "bg-pro text-white" : "bg-con-bar text-pro"
+                    o.side === "pro" ? "bg-pro-ball text-white" : "bg-con-ball text-white"
                   }`}
                 >
                   <Mark side={o.side} size={13} stroke={2.6} />

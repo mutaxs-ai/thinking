@@ -1,20 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-pro: #3e5248;
-  --color-pro-soft: #e6ebe8;
-  --color-con: #6e8479;
-  --color-con-bar: #b9c9bf;
-  --color-ink: #18221d;
-  --color-ink-2: #3b4640;
-  --color-mute: #6b756f;
-  --color-faint: #9aa39e;
+  /* 말풍선 대화형(귀여운 버전): 긍정 = 말랑한 녹색, 부정 = 복숭아 코랄 */
+  --color-pro: #4d9a68;
+  --color-pro-ball: #73bf8c;
+  --color-pro-edge: #5aa774;
+  --color-pro-soft: #e7f3ea;
+  --color-con: #d0745c;
+  --color-con-ball: #f39a82;
+  --color-con-edge: #dc8069;
+  --color-con-bar: #f39a82;
+  --color-con-soft: #fde8df;
+  --color-ink: #2f3a33;
+  --color-ink-2: #45524a;
+  --color-mute: #6f7d74;
+  --color-faint: #9aa59e;
   --color-canvas: #ffffff;
-  --color-card: #eef3f0;
-  --color-tint: #dfe9e2;
-  --color-line: #e7ebe9;
-  --color-ai: #24312a;
+  --color-card: #f1f6f2;
+  --color-tint: #e7f3ea;
+  --color-line: #e9eee9;
+  --color-ai: #2f3a33;
   --font-sans: "Pretendard Variable", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --font-cute: var(--font-jua), "Pretendard Variable", system-ui, sans-serif;
 }
 
 html {
@@ -36,6 +43,29 @@ body {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
+/* 둥근 글씨 (제목·버튼) */
+.cute { font-family: var(--font-cute); letter-spacing: 0; font-weight: 400; }
+
+/* 마스코트가 숨 쉬듯 살짝 들썩인다 */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.bob { animation: bob 2.8s ease-in-out infinite; }
+
+/* 질문 넘기기: 가로로 스르륵, 카드 단위로 멈춘다 */
+.snap-row { scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-row > * { scroll-snap-align: center; }
+
+/* 동그란 ○ ✕ 버튼: 누르면 쏙 들어간다 */
+.ball { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+.ball:active { transform: translateY(6px); }
+.ball-pro { background: radial-gradient(circle at 35% 30%, #b9e6c6, #73bf8c); box-shadow: 0 8px 0 #5aa774, 0 16px 24px -10px rgba(60, 140, 90, 0.6); }
+.ball-pro:active { box-shadow: 0 2px 0 #5aa774, 0 6px 12px -8px rgba(60, 140, 90, 0.6); }
+.ball-con { background: radial-gradient(circle at 35% 30%, #ffd0c2, #f39a82); box-shadow: 0 8px 0 #dc8069, 0 16px 24px -10px rgba(220, 110, 90, 0.6); }
+.ball-con:active { box-shadow: 0 2px 0 #dc8069, 0 6px 12px -8px rgba(220, 110, 90, 0.6); }
+
 .reveal { animation: reveal 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 @keyframes wx-fall {
@@ -46,7 +76,7 @@ body {
 .wx-flake { animation: wx-fall 7s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .wx-drop, .wx-flake { animation: none; display: none; }
-  .reveal { animation: none; }
+  .reveal, .bob { animation: none; }
 }
 
 /* 투표 직후 결과 연출 (전체 3.4초): 화면이 물들고(0~0.5초) → 나와 AI가 양쪽에서 다가와 0.72초에 만나고

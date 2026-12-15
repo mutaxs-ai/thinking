@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Jua } from "next/font/google";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 import RegisterSW from "./RegisterSW";
 import Splash from "./Splash";
+
+// 제목·버튼에 쓰는 둥글고 귀여운 글씨
+const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Thinking - AI와 우리들의 생각",
@@ -17,7 +21,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko" className="h-full antialiased">
+    <html lang="ko" className={`${jua.variable} h-full antialiased`}>
       <body className="min-h-full">
         <RegisterSW />
         <Splash />

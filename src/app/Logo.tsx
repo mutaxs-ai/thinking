@@ -2,7 +2,7 @@
 export default function Logo({ height = 28 }: { height?: number }) {
   const s = height / 28;
   return (
-    <span className="inline-flex items-end text-pro" aria-label="띵킹 T~ing" style={{ height }}>
+    <span className="inline-flex items-end text-[#3e5248]" aria-label="띵킹 T~ing" style={{ height }}>
       <span className="font-extrabold leading-none" style={{ fontSize: 30 * s, letterSpacing: "-0.02em" }}>
         T
       </span>
