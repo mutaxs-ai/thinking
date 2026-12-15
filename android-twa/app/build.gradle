@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId "com.mutaxs.thinking"
-        minSdk 21
+        minSdk 24
         targetSdk 36
         // Play에 새로 올릴 때마다 versionCode를 1씩 올려야 함
         versionCode 1
