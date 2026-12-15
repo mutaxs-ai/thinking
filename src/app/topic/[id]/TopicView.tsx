@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { categoryTint, label } from "@/lib/theme";
+import { categoryTint, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow } from "../../ui";
 
@@ -27,13 +27,14 @@ export default function TopicView({ topic }: { topic: Topic }) {
         </Link>
       </nav>
 
-      <header className="mx-3 mb-6 rounded-[30px] px-5 pb-7 pt-5" style={{ background: categoryTint[topic.category] }}>
+      <header className="mx-3 mb-6 rounded-[30px] px-5 pb-7 pt-5" style={{ background: categoryTint[topic.category], ...categoryVars(topic.category) }}
+      >
         <div className="flex items-center justify-between">
           <CategoryTag category={topic.category} />
           {now && <TimeLeft topic={topic} now={now} />}
         </div>
-        <h1 className="mt-4 text-[30px] font-bold leading-[1.28] tracking-[-0.045em]">{topic.title}</h1>
-        <p className="mt-4 text-[16px] leading-[1.7] text-ink-2">{topic.description}</p>
+        <h1 className="mt-4 text-[30px] font-[680] leading-[1.28] tracking-[-0.04em] text-[var(--c-strong)]">{topic.title}</h1>
+        <p className="mt-4 text-[16px] leading-[1.7] text-[var(--c-body)]">{topic.description}</p>
       </header>
 
       <div className="px-5">

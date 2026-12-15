@@ -51,12 +51,12 @@ export function Mark({ side, size = 16, stroke = 2.2 }: { side: Side; size?: num
 
 /** 남은 시간 (○ 표시와 헷갈리지 않게 아이콘 없이 글자로만) */
 export function TimeLeft({ topic, now }: { topic: Topic; now: Date }) {
-  return <span className="text-[13px] font-medium text-mute">{timeLeft(topic, now)}</span>;
+  return <span className="text-[13px] font-medium text-[var(--c-soft,#6b756f)]">{timeLeft(topic, now)}</span>;
 }
 
 export function CategoryTag({ category }: { category: Topic["category"] }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink-2">
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--c-body,#3b4640)]">
       <span className="h-2 w-2 rounded-full" style={{ background: categoryDot[category] }} />
       {category}
     </span>
@@ -89,11 +89,13 @@ export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void
         <button
           key={s}
           onClick={() => onVote(s)}
-          className={`group flex items-center justify-center gap-2 rounded-2xl bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(24,34,29,0.08),0_4px_12px_-6px_rgba(24,34,29,0.18)] transition active:scale-[0.97] active:bg-pro active:text-white ${
+          className={`group flex items-center justify-center gap-2 rounded-2xl bg-white font-semibold text-[var(--c-strong,#18221d)] shadow-[0_1px_2px_rgba(24,34,29,0.08),0_4px_12px_-6px_rgba(24,34,29,0.18)] transition active:scale-[0.97] active:bg-pro active:text-white ${
             lg ? "h-[132px] flex-col gap-3 rounded-[22px] text-[19px]" : "h-[54px] text-[17px]"
           }`}
         >
-          <span className={s === "pro" ? "text-pro group-active:text-white" : "text-con group-active:text-white"}>
+          <span className={s === "pro"
+                ? "text-[var(--c-body,#3e5248)] group-active:text-white"
+                : "text-[var(--c-soft,#6e8479)] group-active:text-white"}>
             <Mark side={s} size={lg ? 34 : 18} stroke={lg ? 3 : 2.4} />
           </span>
           {label(s)}
