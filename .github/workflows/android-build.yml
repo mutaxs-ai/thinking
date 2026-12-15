@@ -8,6 +8,9 @@ on:
       - "android-twa/**"
       - ".github/workflows/android-build.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,19 +18,27 @@ jobs:
       run:
         working-directory: android-twa
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "8.14.3"
-      - name: Show latest androidbrowserhelper
-        run: curl -sL https://dl.google.com/dl/android/maven2/com/google/androidbrowserhelper/androidbrowserhelper/maven-metadata.xml | grep -E "latest|release" || true
       - name: Build unsigned bundle
         run: gradle --no-daemon :app:bundleRelease
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: app-release-unsigned
           path: android-twa/app/build/outputs/bundle/release/*.aab
+      # 결과물을 android-build-output 브랜치에도 올림 (artifact를 받을 수 없는 환경용)
+      - name: Push bundle to output branch
+        run: |
+          mkdir -p /tmp/out && cp app/build/outputs/bundle/release/*.aab /tmp/out/
+          cd /tmp/out
+          git init -q -b android-build-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "unsigned bundle from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" android-build-output
