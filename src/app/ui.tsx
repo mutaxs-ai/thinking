@@ -214,15 +214,11 @@ const palette = {
     base: "#0f1a14",
     aura: ["#3f7a5a", "#d9b56e", "#7fbf98"],
     accent: "#f4dfa6",
-    me: "linear-gradient(145deg, #8fd0a8, #3e7a58)",
-    ai: "linear-gradient(145deg, #fff3cf, #d6ad5c)",
   },
   diff: {
     base: "#1a0e0e",
-    aura: ["#8a3f3c", "#e58a6c", "#b5566a"],
+    aura: ["#8a3f3c", "#c86a55", "#e58a6c"],
     accent: "#ffc9b5",
-    me: "linear-gradient(145deg, #f0a08e, #9b4440)",
-    ai: "linear-gradient(145deg, #fff0e6, #e3a07f)",
   },
 };
 
@@ -287,6 +283,11 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
             }
           />
         ))}
+        {same ? (
+          <Fireworks colors={["#ffffff", c.accent, c.aura[2]]} />
+        ) : (
+          <span className="rv-strike-flash absolute inset-0 bg-white" />
+        )}
         {/* 아주 옅은 결 (고급스러운 질감) */}
         <span className="rv-grain absolute inset-0" />
       </div>
@@ -298,21 +299,16 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
           className="rv-halo absolute left-1/2 top-[54px] h-[260px] w-[260px] rounded-full"
           style={{ background: `radial-gradient(circle, #ffffff 0%, ${c.accent}aa 22%, transparent 64%)` }}
         />
-        {same ? (
+        {same && (
           <span
             aria-hidden
             className="rv-ring absolute left-1/2 top-[54px] h-[220px] w-[220px] rounded-full border"
             style={{ borderColor: `${c.accent}cc` }}
           />
-        ) : (
-          <span
-            aria-hidden
-            className="rv-slash absolute left-1/2 top-[54px] h-[180px] w-[2px] rounded-full"
-            style={{ background: `linear-gradient(transparent, #fff, ${c.accent}, transparent)` }}
-          />
         )}
-        <Orb who="나" side={reveal.me} bg={c.me} dir={-1} same={same} />
-        <Orb who="AI" side={reveal.ai} bg={c.ai} dir={1} same={same} dark />
+        {!same && <Lightning glow={c.accent} />}
+        <Orb who="나" side={reveal.me} tint={c.aura[0]} glow={c.aura[2]} dir={-1} same={same} />
+        <Orb who="AI" side={reveal.ai} tint={c.aura[1]} glow={c.accent} dir={1} same={same} />
       </div>
 
       {/* 글씨 */}
@@ -351,37 +347,138 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
 function Orb({
   who,
   side,
-  bg,
+  tint,
+  glow,
   dir,
   same,
-  dark = false,
 }: {
   who: string;
   side: Side;
-  bg: string;
+  tint: string;
+  glow: string;
   dir: -1 | 1;
   same: boolean;
-  dark?: boolean;
 }) {
-  // 같으면 살짝 겹쳐 하나처럼, 다르면 멀리 밀려난다
-  const rest = same ? 30 : 104;
+  // 같으면 맞닿아 하나처럼, 다르면 멀리 밀려난다
+  const rest = same ? 42 : 106;
   return (
     <div
       className={`absolute left-1/2 top-[54px] ${same ? "rv-orb-same" : "rv-orb-diff"}`}
-      style={{ "--from": `${dir * 62}vw`, "--meet": `${dir * 34}px`, "--rest": `${dir * rest}px` } as React.CSSProperties}
+      style={{ "--from": `${dir * 62}vw`, "--meet": `${dir * 36}px`, "--rest": `${dir * rest}px` } as React.CSSProperties}
     >
-      <div className="-ml-[38px] -mt-[38px] flex flex-col items-center">
+      <div className="-ml-[42px] -mt-[42px] flex flex-col items-center">
+        {/* 유리 구슬: 위쪽 반사광 + 색 머금은 속 + 가는 테두리 */}
         <span
-          className={`flex h-[76px] w-[76px] items-center justify-center rounded-full ${dark ? "text-[#2b2116]" : "text-white"}`}
+          className="relative flex h-[84px] w-[84px] items-center justify-center rounded-full"
           style={{
-            background: bg,
-            boxShadow: "0 0 0 1px rgba(255,255,255,0.35), 0 0 40px -4px rgba(255,255,255,0.45), 0 18px 36px -14px rgba(0,0,0,0.7)",
+            background: `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 34%, transparent 60%), radial-gradient(circle at 50% 80%, ${tint}ee 0%, ${tint}88 55%, ${tint}55 100%)`,
+            boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.4), inset 0 -10px 24px -8px ${glow}88, 0 0 46px -6px ${glow}cc, 0 20px 40px -16px rgba(0,0,0,0.75)`,
           }}
         >
-          <Mark side={side} size={30} stroke={3} />
+          <Glyph side={side} glow={glow} />
         </span>
-        <span className="rv-who mt-2.5 text-[13px] font-bold tracking-[0.04em] text-white/90">{who}</span>
+        <span className="rv-who mt-3 text-[12px] font-semibold tracking-[0.18em] text-white/85">{who}</span>
       </div>
     </div>
+  );
+}
+
+/** 배너용 ○ ✕: 굵고 둥근 선이 스르륵 그려지며 빛난다 */
+function Glyph({ side, glow }: { side: Side; glow: string }) {
+  return (
+    <svg
+      width={40}
+      height={40}
+      viewBox="0 0 40 40"
+      aria-hidden
+      className="rv-glyph"
+      style={{ filter: `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 14px ${glow}aa)` }}
+    >
+      {side === "pro" ? (
+        <circle cx="20" cy="20" r="13" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} transform="rotate(-90 20 20)" />
+      ) : (
+        <>
+          <path d="M9 9 L31 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} />
+          <path d="M31 9 L9 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} className="rv-glyph-2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** 같을 때: 폭죽이 화면 곳곳에서 차례로 올라가 터진다 */
+const BURSTS = [
+  { x: 24, y: 20, at: 0.78, c: 1 },
+  { x: 77, y: 15, at: 1.0, c: 2 },
+  { x: 52, y: 9, at: 1.28, c: 0 },
+  { x: 14, y: 64, at: 1.52, c: 2 },
+  { x: 86, y: 60, at: 1.7, c: 1 },
+];
+const RAYS = 16;
+
+function Fireworks({ colors }: { colors: string[] }) {
+  return (
+    <>
+      {BURSTS.map((b, k) => (
+        <span key={k} className="absolute" style={{ left: `${b.x}%`, top: `${b.y}%` }}>
+          {/* 쏘아 올리는 꼬리 */}
+          <span
+            className="rv-rocket absolute -left-px top-0 h-10 w-[2px] rounded-full"
+            style={{ animationDelay: `${b.at - 0.42}s`, background: `linear-gradient(${colors[b.c]}, transparent)` }}
+          />
+          {/* 터지는 순간의 빛 */}
+          <span
+            className="rv-pop absolute -left-[40px] -top-[40px] h-20 w-20 rounded-full"
+            style={{ animationDelay: `${b.at}s`, background: `radial-gradient(circle, #fff 0%, ${colors[b.c]}99 30%, transparent 70%)` }}
+          />
+          {Array.from({ length: RAYS }, (_, i) => (
+            <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${(360 / RAYS) * i + k * 9}deg)` }}>
+              <span
+                className="rv-ray absolute -left-px h-[14px] w-[2.5px] rounded-full"
+                style={
+                  {
+                    animationDelay: `${b.at}s`,
+                    background: `linear-gradient(${i % 3 ? colors[b.c] : "#fff"}, transparent)`,
+                    "--d": `${-(58 + (i % 4) * 14 + (k % 2) * 12)}px`,
+                  } as React.CSSProperties
+                }
+              />
+            </span>
+          ))}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** 다를 때: 하늘에서 번개가 둘 사이로 내리꽂히고 화면이 번쩍인다 */
+function Lightning({ glow }: { glow: string }) {
+  const bolt = "M34 0 L22 70 L38 74 L18 150 L34 154 L14 236 L30 240 L24 300";
+  const branch = "M22 70 L6 104 L14 108 L2 140";
+  return (
+    <>
+      <svg
+        aria-hidden
+        viewBox="0 0 48 300"
+        preserveAspectRatio="none"
+        className="rv-bolt pointer-events-none absolute left-1/2 top-[54px] h-[min(50vh,420px)] w-[64px] -translate-x-1/2 -translate-y-full overflow-visible"
+        style={{ filter: `drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px ${glow})` }}
+      >
+        <path d={bolt} fill="none" stroke={glow} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" opacity="0.55" pathLength={1} className="rv-bolt-path" />
+        <path d={bolt} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path" />
+        <path d={branch} fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path rv-bolt-branch" />
+      </svg>
+      {/* 내리꽂힌 자리에서 튀는 불꽃 */}
+      <span aria-hidden className="pointer-events-none absolute left-1/2 top-[54px]">
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${i * 30 + 15}deg)` }}>
+            <span
+              className="rv-zap absolute -left-px h-[10px] w-[2px] rounded-full bg-white"
+              style={{ "--d": `${-(30 + (i % 3) * 14)}px`, boxShadow: `0 0 6px ${glow}` } as React.CSSProperties}
+            />
+          </span>
+        ))}
+      </span>
+    </>
   );
 }
