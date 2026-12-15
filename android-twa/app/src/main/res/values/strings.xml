@@ -1,0 +1,5 @@
+<resources>
+    <string name="appName">Thinking - AI와 우리들의 생각</string>
+    <string name="launcherName">Thinking</string>
+    <string name="assetStatements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://thinking-silk.vercel.app\"}}]</string>
+</resources>
