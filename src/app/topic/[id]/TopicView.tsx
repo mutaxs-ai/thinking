@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
 import { categoryTintLight, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-import { CategoryTag, Chevron, Mark, Mascot, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
+import { AiBuddy, CategoryTag, Chevron, Mark, Mascot, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
@@ -111,7 +111,7 @@ function AiCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
   return (
     <section className="reveal rounded-[30px] bg-ai p-6 text-white">
       <div className="flex items-center gap-3">
-        <span className="cute flex h-10 w-10 items-center justify-center rounded-full bg-white text-[15px] text-ai">AI</span>
+        <AiBuddy size={46} />
         <div>
           <p className="text-[13px] font-medium text-white/60">AI의 생각</p>
           <p className="text-[13px] font-semibold text-white/90">

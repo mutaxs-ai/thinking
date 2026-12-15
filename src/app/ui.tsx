@@ -101,14 +101,11 @@ export function Mascot({ size = 64, mood = "happy", color = "#a8d5b5", className
   );
 }
 
-/** AI 얼굴: 먹색 동그라미 안에 AI */
+/** AI 얼굴: 하얀 AI 친구 */
 export function AiAvatar({ size = 34 }: { size?: number }) {
   return (
-    <span
-      className="cute flex shrink-0 items-center justify-center rounded-full bg-ai text-white"
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
-    >
-      AI
+    <span className="shrink-0 drop-shadow-[0_2px_4px_rgba(60,60,40,0.18)]">
+      <AiBuddy size={size + 4} />
     </span>
   );
 }
@@ -138,7 +135,18 @@ export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void
       {(["pro", "con"] as Side[]).map((s, i) => (
         <div key={s} className="contents">
           {i === 1 && <span className="cute self-center pb-6 text-[15px] text-faint">vs</span>}
-          <button onClick={() => onVote(s)} className="cute flex flex-col items-center gap-2.5 text-[18px] text-ink">
+          {/* 아이폰은 웹 진동(vibrate)을 막아 둬서, 누르는 순간 숨은 스위치가 같이 눌리며 "톡" 하는 햅틱이 나게 한다 */}
+          <label
+            role="button"
+            tabIndex={0}
+            onClick={() => {
+              vibrate(12);
+              onVote(s);
+            }}
+            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onVote(s))}
+            className="cute flex cursor-pointer select-none flex-col items-center gap-2.5 text-[18px] text-ink"
+          >
+            <HapticSwitch />
             <span
               className={`ball ${s === "pro" ? "ball-pro" : "ball-con"} flex items-center justify-center rounded-full text-white`}
               style={{ width: d, height: d }}
@@ -146,10 +154,33 @@ export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void
               <Mark side={s} size={d * 0.42} stroke={d * 0.42 * 0.15} />
             </span>
             {label(s)}
-          </button>
+          </label>
         </div>
       ))}
     </div>
+  );
+}
+
+// ---------- 진동 ----------
+
+/** 안드로이드 등: 진짜 진동. 아이폰 사파리는 지원 안 함(아래 HapticSwitch가 대신함). */
+export function vibrate(pattern: number | number[]) {
+  if (typeof window === "undefined") return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  navigator.vibrate?.(pattern);
+}
+
+/** 아이폰(사파리 17.4+): 스위치 모양 체크박스가 켜지고 꺼질 때 기기가 "톡" 하고 울린다. 감싼 label을 누르면 같이 눌린다. */
+function HapticSwitch() {
+  return (
+    <input
+      type="checkbox"
+      aria-hidden
+      tabIndex={-1}
+      {...{ switch: "" }}
+      onClick={(e) => e.stopPropagation()}
+      className="pointer-events-none absolute h-px w-px opacity-0"
+    />
   );
 }
 
@@ -238,16 +269,19 @@ const sparks = Array.from({ length: SPARKS }, (_, i) => ({
   t: 2 + (i % 4) * 0.45,
 }));
 
+// 말랑한 파스텔: 같으면 민트 + 노랑, 다르면 복숭아 + 코랄
 const palette = {
   same: {
-    base: "#0f1a14",
-    aura: ["#3f7a5a", "#d9b56e", "#7fbf98"],
-    accent: "#f4dfa6",
+    base: "linear-gradient(180deg, #e3f4e8 0%, #f7fcf8 55%, #fffaf0 100%)",
+    aura: ["#bfe7cb", "#ffe9a8", "#cdeed6"],
+    accent: "#4d9a68",
+    pop: ["#73bf8c", "#ffcf5a", "#f39a82", "#9ad7ae"],
   },
   diff: {
-    base: "#1a0e0e",
-    aura: ["#8a3f3c", "#c86a55", "#e58a6c"],
-    accent: "#ffc9b5",
+    base: "linear-gradient(180deg, #fde6dc 0%, #fff6f1 55%, #fffaf0 100%)",
+    aura: ["#fbcdbd", "#ffe3a3", "#f8d6cb"],
+    accent: "#d0745c",
+    pop: ["#ffcf5a", "#f39a82", "#ffe08a"],
   },
 };
 
@@ -271,8 +305,7 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
     const close = setTimeout(() => setLeaving(reveal.key), BANNER_MS);
     // 만나는 순간 휴대폰도 같이 울린다 (지원하는 기기만)
     const buzz = setTimeout(() => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      navigator.vibrate?.(reveal.me === reveal.ai ? [18, 60, 28] : [40, 50, 60]);
+      vibrate(reveal.me === reveal.ai ? [18, 60, 28] : [40, 50, 60]);
     }, MEET_MS);
     return () => {
       clearTimeout(close);
@@ -283,7 +316,7 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
   if (!reveal) return null;
   const same = reveal.me === reveal.ai;
   const c = same ? palette.same : palette.diff;
-  const word = same ? "같은 생각" : "다른 생각";
+  const word = same ? "같은 생각!" : "다른 생각!";
 
   return (
     <div
@@ -291,232 +324,245 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
       role="status"
       aria-live="polite"
       onClick={leave}
-      className={`rv ${leaving === reveal.key ? "rv-out" : ""} fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden text-white ${
+      className={`rv rv-cute ${leaving === reveal.key ? "rv-out" : ""} fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden text-ink ${
         same ? "rv-same" : "rv-diff"
       }`}
       style={{ background: c.base }}
     >
-      {/* 바탕: 가운데서 번지는 빛 + 천천히 흐르는 오로라 */}
+      {/* 바탕: 가운데서 번지는 몽글몽글한 빛 + 천천히 흐르는 파스텔 구름 */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <span
           className="rv-bloom absolute left-1/2 top-[42%] h-[160vmax] w-[160vmax] rounded-full"
-          style={{ background: `radial-gradient(circle, ${c.aura[0]} 0%, ${c.aura[0]}55 32%, transparent 62%)` }}
+          style={{ background: `radial-gradient(circle, #ffffff 0%, #ffffffaa 20%, transparent 55%)` }}
         />
         {c.aura.map((col, i) => (
           <span
             key={i}
             className={`rv-aura rv-aura-${i} absolute h-[90vmax] w-[90vmax] rounded-full`}
-            style={{ background: `radial-gradient(circle, ${col}aa 0%, ${col}33 38%, transparent 66%)` }}
+            style={{ background: `radial-gradient(circle, ${col} 0%, ${col}88 38%, transparent 66%)` }}
           />
         ))}
         {sparks.map((p, i) => (
           <span
             key={i}
-            className="rv-spark absolute rounded-full bg-white"
+            className="rv-spark rv-confetti absolute"
             style={
               {
                 left: `${p.x}%`,
                 top: `${p.y}%`,
-                width: p.s,
-                height: p.s,
+                width: p.s * 2.4,
+                height: p.s * 2.4,
+                background: c.pop[i % c.pop.length],
+                borderRadius: i % 3 === 0 ? 999 : 2,
                 animationDelay: `${p.d}s`,
                 "--t": `${p.t}s`,
               } as React.CSSProperties
             }
           />
         ))}
-        {same ? (
-          <Fireworks colors={["#ffffff", c.accent, c.aura[2]]} />
-        ) : (
-          <span className="rv-strike-flash absolute inset-0 bg-white" />
-        )}
-        {/* 아주 옅은 결 (고급스러운 질감) */}
-        <span className="rv-grain absolute inset-0" />
+        {same ? <Fireworks colors={c.pop} /> : <span className="rv-strike-flash absolute inset-0 bg-white" />}
       </div>
 
       {/* 나 · AI */}
-      <div className={`relative h-[150px] w-full ${same ? "" : "rv-jolt"}`}>
+      <div className={`relative h-[170px] w-full ${same ? "" : "rv-jolt"}`}>
         <span
           aria-hidden
-          className="rv-halo absolute left-1/2 top-[54px] h-[260px] w-[260px] rounded-full"
-          style={{ background: `radial-gradient(circle, #ffffff 0%, ${c.accent}aa 22%, transparent 64%)` }}
+          className="rv-halo absolute left-1/2 top-[60px] h-[260px] w-[260px] rounded-full"
+          style={{ background: `radial-gradient(circle, #ffffff 0%, #ffffffcc 30%, transparent 64%)` }}
         />
         {same && (
-          <span
-            aria-hidden
-            className="rv-ring absolute left-1/2 top-[54px] h-[220px] w-[220px] rounded-full border"
-            style={{ borderColor: `${c.accent}cc` }}
-          />
+          <>
+            <span
+              aria-hidden
+              className="rv-ring absolute left-1/2 top-[60px] h-[220px] w-[220px] rounded-full border-[3px]"
+              style={{ borderColor: `${c.accent}66` }}
+            />
+            <Hearts />
+          </>
         )}
-        {!same && <Lightning glow={c.accent} />}
-        <Orb who="나" side={reveal.me} tint={c.aura[0]} glow={c.aura[2]} dir={-1} same={same} />
-        <Orb who="AI" side={reveal.ai} tint={c.aura[1]} glow={c.accent} dir={1} same={same} />
+        {!same && <Lightning />}
+        <Buddy who="나" side={reveal.me} dir={-1} same={same} />
+        <Buddy who="AI" side={reveal.ai} dir={1} same={same} />
       </div>
 
       {/* 글씨 */}
-      <div className="relative mt-4 px-6 text-center">
-        <p className="rv-eyebrow text-[13px] font-semibold uppercase tracking-[0.22em]" style={{ color: c.accent }}>
-          나와 AI는
-        </p>
-        <p className="mt-3 whitespace-nowrap text-[50px] font-[780] leading-none tracking-[-0.055em]">
+      <div className="relative mt-2 px-6 text-center">
+        <p className="rv-eyebrow cute text-[17px] text-mute">나와 AI는</p>
+        <p className="cute mt-2 whitespace-nowrap text-[54px] leading-none" style={{ color: c.accent }}>
           {[...word].map((ch, i) => (
             <span
               key={i}
-              className="rv-char inline-block"
+              className="rv-char rv-bounce inline-block"
               style={{ animationDelay: `${0.86 + i * 0.07}s`, width: ch === " " ? "0.28em" : undefined }}
             >
               {ch}
             </span>
           ))}
         </p>
-        <span
-          aria-hidden
-          className="rv-line mx-auto mt-5 block h-px w-24"
-          style={{ background: `linear-gradient(90deg, transparent, ${c.accent}, transparent)` }}
-        />
-        <p className="rv-sub mt-4 text-[15px] font-medium text-white/80">
-          {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
+        <p className="rv-sub cute mt-5 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-[16px] shadow-[0_4px_14px_-8px_rgba(60,60,40,0.4)]">
+          {same ? (
+            <>
+              둘 다 <SideChip side={reveal.me} /> 골랐어요
+            </>
+          ) : (
+            <>
+              나 <SideChip side={reveal.me} /> AI <SideChip side={reveal.ai} />
+            </>
+          )}
         </p>
       </div>
 
-      <p className="rv-hint absolute bottom-[max(28px,env(safe-area-inset-bottom))] text-[12px] text-white/45">
+      <p className="rv-hint cute absolute bottom-[max(28px,env(safe-area-inset-bottom))] text-[13px] text-faint">
         눌러서 닫기
       </p>
     </div>
   );
 }
 
-function Orb({
-  who,
-  side,
-  tint,
-  glow,
-  dir,
-  same,
-}: {
-  who: string;
-  side: Side;
-  tint: string;
-  glow: string;
-  dir: -1 | 1;
-  same: boolean;
-}) {
-  // 같으면 맞닿아 하나처럼, 다르면 멀리 밀려난다
-  const rest = same ? 42 : 106;
+function SideChip({ side }: { side: Side }) {
+  return (
+    <span className={`inline-flex items-center gap-1 ${side === "pro" ? "text-pro" : "text-con"}`}>
+      <Mark side={side} size={14} stroke={2.6} />
+      {label(side)}
+    </span>
+  );
+}
+
+/** 나(띵이)와 AI 친구가 양쪽에서 콩콩 다가온다. 머리 위에는 고른 ○ ✕ 말풍선. */
+function Buddy({ who, side, dir, same }: { who: "나" | "AI"; side: Side; dir: -1 | 1; same: boolean }) {
+  const rest = same ? 46 : 104;
   return (
     <div
-      className={`absolute left-1/2 top-[54px] ${same ? "rv-orb-same" : "rv-orb-diff"}`}
-      style={{ "--from": `${dir * 62}vw`, "--meet": `${dir * 36}px`, "--rest": `${dir * rest}px` } as React.CSSProperties}
+      className={`absolute left-1/2 top-[60px] ${same ? "rv-orb-same" : "rv-orb-diff"}`}
+      style={{ "--from": `${dir * 62}vw`, "--meet": `${dir * 40}px`, "--rest": `${dir * rest}px` } as React.CSSProperties}
     >
-      <div className="-ml-[42px] -mt-[42px] flex flex-col items-center">
-        {/* 유리 구슬: 위쪽 반사광 + 색 머금은 속 + 가는 테두리 */}
+      <div className="-ml-[45px] -mt-[45px] flex flex-col items-center">
+        {/* 고른 쪽 말풍선 */}
         <span
-          className="relative flex h-[84px] w-[84px] items-center justify-center rounded-full"
-          style={{
-            background: `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 34%, transparent 60%), radial-gradient(circle at 50% 80%, ${tint}ee 0%, ${tint}88 55%, ${tint}55 100%)`,
-            boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.4), inset 0 -10px 24px -8px ${glow}88, 0 0 46px -6px ${glow}cc, 0 20px 40px -16px rgba(0,0,0,0.75)`,
-          }}
+          className={`rv-who absolute -top-[96px] z-10 flex h-10 w-10 items-center justify-center rounded-full text-white shadow-md ${
+            side === "pro" ? "bg-pro-ball" : "bg-con-ball"
+          }`}
         >
-          <Glyph side={side} glow={glow} />
+          <Mark side={side} size={20} stroke={3.2} />
         </span>
-        <span className="rv-who mt-3 text-[12px] font-semibold tracking-[0.18em] text-white/85">{who}</span>
+        <span className="drop-shadow-[0_10px_14px_rgba(60,60,40,0.22)]">
+          {who === "나" ? <Mascot size={90} mood={same ? "wow" : "think"} /> : <AiBuddy size={90} happy={same} />}
+        </span>
+        <span className="rv-who cute mt-1 text-[15px] text-ink-2">{who}</span>
       </div>
     </div>
   );
 }
 
-/** 배너용 ○ ✕: 굵고 둥근 선이 스르륵 그려지며 빛난다 */
-function Glyph({ side, glow }: { side: Side; glow: string }) {
+/** AI 친구: 하얀 동글이에 안테나, 화면 속 웃는 눈. 같든 다르든 늘 밝고 친근하게. */
+export function AiBuddy({ size, happy = true }: { size: number; happy?: boolean }) {
   return (
-    <svg
-      width={40}
-      height={40}
-      viewBox="0 0 40 40"
-      aria-hidden
-      className="rv-glyph"
-      style={{ filter: `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 14px ${glow}aa)` }}
-    >
-      {side === "pro" ? (
-        <circle cx="20" cy="20" r="13" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} transform="rotate(-90 20 20)" />
-      ) : (
-        <>
-          <path d="M9 9 L31 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} />
-          <path d="M31 9 L9 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} className="rv-glyph-2" />
-        </>
-      )}
+    <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden className="shrink-0">
+      <line x1="40" y1="13" x2="40" y2="5" stroke="#c9d3cc" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="40" cy="5" r="3.8" fill="#ffcf5a" />
+      <rect x="9" y="12" width="62" height="58" rx="26" fill="#ffffff" stroke="#dfe7e1" strokeWidth="2" />
+      <rect x="18" y="26" width="44" height="27" rx="13" fill="#e7f3ea" />
+      <path d="M26 41 Q30 35 34 41" stroke="#4d9a68" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      <path d="M46 41 Q50 35 54 41" stroke="#4d9a68" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      {happy && <path d="M35 47 Q40 51 45 47" stroke="#4d9a68" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+      {!happy && <circle cx="40" cy="48" r="2.2" fill="#4d9a68" />}
+      <ellipse cx="19" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".6" />
+      <ellipse cx="61" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".6" />
     </svg>
   );
 }
 
-/** 같을 때: 폭죽이 화면 곳곳에서 차례로 올라가 터진다 */
+/** 같을 때: 둘 사이에서 하트가 퐁퐁 올라온다 */
+function Hearts() {
+  const hs = [
+    { x: -30, d: 0.8, s: 22, c: "#f39a82" },
+    { x: 8, d: 0.95, s: 28, c: "#ff8fa3" },
+    { x: 34, d: 1.15, s: 18, c: "#ffcf5a" },
+    { x: -8, d: 1.35, s: 16, c: "#73bf8c" },
+  ];
+  return (
+    <span aria-hidden className="pointer-events-none absolute left-1/2 top-[40px]">
+      {hs.map((h, i) => (
+        <svg
+          key={i}
+          width={h.s}
+          height={h.s}
+          viewBox="0 0 24 24"
+          className="rv-heart absolute"
+          style={{ left: h.x, animationDelay: `${h.d}s` }}
+        >
+          <path d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 6-8 11-8 11z" fill={h.c} />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** 같을 때: 파스텔 폭죽이 화면 곳곳에서 차례로 터진다 */
 const BURSTS = [
   { x: 24, y: 20, at: 0.78, c: 1 },
   { x: 77, y: 15, at: 1.0, c: 2 },
   { x: 52, y: 9, at: 1.28, c: 0 },
-  { x: 14, y: 64, at: 1.52, c: 2 },
+  { x: 14, y: 64, at: 1.52, c: 3 },
   { x: 86, y: 60, at: 1.7, c: 1 },
 ];
-const RAYS = 16;
+const RAYS = 14;
 
 function Fireworks({ colors }: { colors: string[] }) {
   return (
     <>
-      {BURSTS.map((b, k) => (
-        <span key={k} className="absolute" style={{ left: `${b.x}%`, top: `${b.y}%` }}>
-          {/* 쏘아 올리는 꼬리 */}
-          <span
-            className="rv-rocket absolute -left-px top-0 h-10 w-[2px] rounded-full"
-            style={{ animationDelay: `${b.at - 0.42}s`, background: `linear-gradient(${colors[b.c]}, transparent)` }}
-          />
-          {/* 터지는 순간의 빛 */}
-          <span
-            className="rv-pop absolute -left-[40px] -top-[40px] h-20 w-20 rounded-full"
-            style={{ animationDelay: `${b.at}s`, background: `radial-gradient(circle, #fff 0%, ${colors[b.c]}99 30%, transparent 70%)` }}
-          />
-          {Array.from({ length: RAYS }, (_, i) => (
-            <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${(360 / RAYS) * i + k * 9}deg)` }}>
-              <span
-                className="rv-ray absolute -left-px h-[14px] w-[2.5px] rounded-full"
-                style={
-                  {
-                    animationDelay: `${b.at}s`,
-                    background: `linear-gradient(${i % 3 ? colors[b.c] : "#fff"}, transparent)`,
-                    "--d": `${-(58 + (i % 4) * 14 + (k % 2) * 12)}px`,
-                  } as React.CSSProperties
-                }
-              />
-            </span>
-          ))}
-        </span>
-      ))}
+      {BURSTS.map((b, k) => {
+        const col = colors[b.c % colors.length];
+        return (
+          <span key={k} className="absolute" style={{ left: `${b.x}%`, top: `${b.y}%` }}>
+            <span
+              className="rv-rocket absolute -left-[2px] top-0 h-10 w-[4px] rounded-full"
+              style={{ animationDelay: `${b.at - 0.42}s`, background: `linear-gradient(${col}, transparent)` }}
+            />
+            <span
+              className="rv-pop absolute -left-[30px] -top-[30px] h-[60px] w-[60px] rounded-full"
+              style={{ animationDelay: `${b.at}s`, background: `radial-gradient(circle, #fff 0%, ${col}aa 35%, transparent 70%)` }}
+            />
+            {Array.from({ length: RAYS }, (_, i) => (
+              <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${(360 / RAYS) * i + k * 9}deg)` }}>
+                {/* 동글동글한 점이 퍼진다 */}
+                <span
+                  className="rv-ray absolute -left-[4px] h-[8px] w-[8px] rounded-full"
+                  style={
+                    {
+                      animationDelay: `${b.at}s`,
+                      background: colors[(b.c + i) % colors.length],
+                      "--d": `${-(50 + (i % 4) * 12 + (k % 2) * 10)}px`,
+                    } as React.CSSProperties
+                  }
+                />
+              </span>
+            ))}
+          </span>
+        );
+      })}
     </>
   );
 }
 
-/** 다를 때: 하늘에서 번개가 둘 사이로 내리꽂히고 화면이 번쩍인다 */
-function Lightning({ glow }: { glow: string }) {
-  const bolt = "M34 0 L22 70 L38 74 L18 150 L34 154 L14 236 L30 240 L24 300";
-  const branch = "M22 70 L6 104 L14 108 L2 140";
+/** 다를 때: 만화 같은 노란 번개가 둘 사이로 콰광! */
+function Lightning() {
+  const bolt = "M36 0 L8 118 L28 122 L10 240 L46 98 L26 94 L46 0 Z";
   return (
     <>
       <svg
         aria-hidden
-        viewBox="0 0 48 300"
-        preserveAspectRatio="none"
-        className="rv-bolt pointer-events-none absolute left-1/2 top-[54px] h-[min(50vh,420px)] w-[64px] -translate-x-1/2 -translate-y-full overflow-visible"
-        style={{ filter: `drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px ${glow})` }}
+        viewBox="0 0 48 240"
+        className="rv-bolt pointer-events-none absolute left-1/2 top-[70px] h-[min(42vh,340px)] w-[70px] -translate-x-1/2 -translate-y-full overflow-visible"
       >
-        <path d={bolt} fill="none" stroke={glow} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" opacity="0.55" pathLength={1} className="rv-bolt-path" />
-        <path d={bolt} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path" />
-        <path d={branch} fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path rv-bolt-branch" />
+        <path d={bolt} fill="#ffcf5a" stroke="#2f3a33" strokeWidth="3" strokeLinejoin="round" className="rv-bolt-fill" />
       </svg>
-      {/* 내리꽂힌 자리에서 튀는 불꽃 */}
-      <span aria-hidden className="pointer-events-none absolute left-1/2 top-[54px]">
-        {Array.from({ length: 12 }, (_, i) => (
-          <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${i * 30 + 15}deg)` }}>
+      <span aria-hidden className="pointer-events-none absolute left-1/2 top-[70px]">
+        {Array.from({ length: 10 }, (_, i) => (
+          <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${i * 36 + 18}deg)` }}>
             <span
-              className="rv-zap absolute -left-px h-[10px] w-[2px] rounded-full bg-white"
-              style={{ "--d": `${-(30 + (i % 3) * 14)}px`, boxShadow: `0 0 6px ${glow}` } as React.CSSProperties}
+              className="rv-zap absolute -left-[3px] h-[12px] w-[6px] rounded-full"
+              style={{ "--d": `${-(28 + (i % 3) * 12)}px`, background: i % 2 ? "#ffcf5a" : "#f39a82" } as React.CSSProperties}
             />
           </span>
         ))}
