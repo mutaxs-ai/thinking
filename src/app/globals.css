@@ -220,6 +220,33 @@ body {
   75% { transform: translateX(-2px); }
 }
 
+/* 귀여운 버전: 파스텔 바탕이라 섞임 효과는 끄고, 색종이·하트·통통 튀는 글씨 */
+.rv-cute .rv-aura { mix-blend-mode: normal; }
+.rv-confetti { box-shadow: none; }
+.rv-heart { opacity: 0; animation: rv-heart 1.6s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes rv-heart {
+  0% { opacity: 0; transform: translateY(10px) scale(0.3); }
+  25% { opacity: 1; transform: translateY(-10px) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-80px) scale(0.9) rotate(-8deg); }
+}
+.rv-char.rv-bounce { animation-name: rv-bounce; animation-duration: 0.7s; }
+@keyframes rv-bounce {
+  0% { opacity: 0; transform: translateY(24px) scale(0.6); }
+  55% { opacity: 1; transform: translateY(-8px) scale(1.12); }
+  80% { transform: translateY(2px) scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+/* 만화 번개: 위에서 쾅 떨어져 살짝 커졌다가 깜빡이며 사라진다 */
+.rv-bolt-fill { transform-box: fill-box; transform-origin: 50% 0; animation: rv-bolt-fill 1.3s 0.6s both; }
+@keyframes rv-bolt-fill {
+  0% { opacity: 0; transform: scaleY(0); }
+  10% { opacity: 1; transform: scaleY(1.06); }
+  18% { transform: scaleY(1); opacity: 0.4; }
+  26% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* 글씨 */
 .rv-eyebrow { animation: rv-up 0.5s 0.74s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .rv-char { animation: rv-char 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
@@ -239,9 +266,9 @@ body {
   100% { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rv, .rv-bloom, .rv-aura, .rv-orb-same, .rv-orb-diff, .rv-who, .rv-eyebrow, .rv-char, .rv-line, .rv-sub, .rv-hint, .rv-jolt { animation: none; }
+  .rv, .rv-bloom, .rv-aura, .rv-orb-same, .rv-orb-diff, .rv-who, .rv-eyebrow, .rv-char, .rv-bounce, .rv-line, .rv-sub, .rv-hint, .rv-jolt { animation: none; }
   .rv-orb-same, .rv-orb-diff { transform: translateX(var(--rest)); }
-  .rv-halo, .rv-ring, .rv-spark, .rv-rocket, .rv-pop, .rv-ray, .rv-bolt, .rv-strike-flash, .rv-zap { display: none; }
+  .rv-halo, .rv-ring, .rv-spark, .rv-heart, .rv-bolt-fill, .rv-rocket, .rv-pop, .rv-ray, .rv-bolt, .rv-strike-flash, .rv-zap { display: none; }
   .rv-glyph path, .rv-glyph circle { animation: none; stroke-dashoffset: 0; }
 }
 
