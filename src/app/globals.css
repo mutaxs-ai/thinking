@@ -120,11 +120,11 @@ body {
   .bn-flash, .bn-ring, .bn-bit { display: none; }
 }
 
-/* 시작 화면 (전체 5.2초): 공이 콩콩 → T → 물결 그리기 → i의 점 → 글귀(2.6초에 다 나옴) → 2초 머묾 → 사라짐.
+/* 시작 화면 (전체 4.2초): 공이 콩콩 → T → 물결 그리기 → i의 점 → 글귀(2.6초에 다 나옴) → 1초 머묾 → 사라짐.
    로고 움직임은 3.9초 기준 그대로 두고, 머무는 시간은 sp-out 에서만 조절한다. */
-.splash { animation: sp-out 5.2s ease forwards; }
+.splash { animation: sp-out 4.2s ease forwards; }
 @keyframes sp-out {
-  0%, 88% { opacity: 1; visibility: visible; }
+  0%, 85% { opacity: 1; visibility: visible; }
   99% { opacity: 0; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
