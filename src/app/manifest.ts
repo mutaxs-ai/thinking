@@ -3,7 +3,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "띵킹 - 오늘의 생각",
+    name: "Thinking - AI와 우리들의 생각",
     short_name: "띵킹",
     description: "한 주제에 먼저 투표하고, 생각을 나누고, AI의 생각과 비교해 보세요.",
     lang: "ko",

@@ -4,7 +4,7 @@ import "./globals.css";
 import RegisterSW from "./RegisterSW";
 
 export const metadata: Metadata = {
-  title: "띵킹 - 오늘의 생각",
+  title: "Thinking - AI와 우리들의 생각",
   description: "한 주제에 먼저 투표하고, 생각을 나누고, AI의 생각과 비교해 보세요.",
 };
 
