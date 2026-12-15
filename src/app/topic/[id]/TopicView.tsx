@@ -183,7 +183,11 @@ function Composer({
               autoFocus
               value={nickname}
               onChange={(e) => onNickname(e.target.value.slice(0, 12))}
-              onBlur={() => setEditName(false)}
+              onBlur={() => {
+                onNickname(nickname.trim());
+                setEditName(false);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               placeholder="닉네임 (12자까지)"
               className="w-40 rounded-full bg-card px-3 py-1 text-[12px] text-ink outline-none"
             />
@@ -194,7 +198,7 @@ function Composer({
               </span>
               <span>· {nickname ? `‘${nickname}’ 이름으로` : "익명으로"} 올라가요</span>
               <button onClick={() => setEditName(true)} className="ml-1 font-semibold text-ink-2 underline underline-offset-2">
-                닉네임 바꾸기
+                {nickname ? "닉네임 바꾸기" : "닉네임 정하기"}
               </button>
             </>
           )}
