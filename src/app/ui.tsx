@@ -1,11 +1,12 @@
 "use client";
 
 // 띵킹 화면 곳곳에서 같이 쓰는 작은 조각들.
-// 원칙: 질문이 주인공이고, 색은 "의미"에만 쓴다 (긍정 = 진한 녹색, 부정 = 연한 녹색, AI = 가장 진한 녹색).
+// 원칙: 말풍선 대화형. 마스코트 "띵이"가 질문을 건네고, 큰 동그란 ○ ✕ 버튼으로 답한다.
+// 색은 의미에만 쓴다 (긍정 = 말랑한 녹색, 부정 = 복숭아 코랄, AI = 진한 먹색).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { categoryDot, label } from "@/lib/theme";
+import { categoryDot, categoryEmoji, categoryTint, label } from "@/lib/theme";
 
 // ---------- 시간 ----------
 
@@ -56,9 +57,58 @@ export function TimeLeft({ topic, now }: { topic: Topic; now: Date }) {
 
 export function CategoryTag({ category }: { category: Topic["category"] }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--c-body,#3b4640)]">
-      <span className="h-2 w-2 rounded-full" style={{ background: categoryDot[category] }} />
+    <span
+      className="cute inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[14px]"
+      style={{ background: categoryTint[category], color: categoryDot[category] }}
+    >
+      <span aria-hidden>{categoryEmoji[category]}</span>
       {category}
+    </span>
+  );
+}
+
+// ---------- 마스코트 ----------
+
+export type Mood = "happy" | "think" | "wow";
+
+/** 띵이: 동글동글한 생각 덩어리. 표정으로 상황을 알려 준다. */
+export function Mascot({ size = 64, mood = "happy", color = "#a8d5b5", className = "" }: { size?: number; mood?: Mood; color?: string; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden className={`shrink-0 ${className}`}>
+      <path d="M40 8 C58 8 72 20 72 40 C72 60 60 72 40 72 C20 72 8 60 8 40 C8 22 22 8 40 8Z" fill={color} />
+      <path d="M40 8 C38 2 44 0 46 4" stroke={color} strokeWidth="4" fill="none" strokeLinecap="round" />
+      {mood === "wow" ? (
+        <>
+          <path d="M25 41 Q30 35 35 41" stroke="#2b2b2b" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+          <path d="M45 41 Q50 35 55 41" stroke="#2b2b2b" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <ellipse cx="30" cy="40" rx="3.6" ry="4.6" fill="#2b2b2b" />
+          <ellipse cx="50" cy="40" rx="3.6" ry="4.6" fill="#2b2b2b" />
+          <circle cx="31.3" cy="38.4" r="1.3" fill="#fff" />
+          <circle cx="51.3" cy="38.4" r="1.3" fill="#fff" />
+        </>
+      )}
+      <ellipse cx="22" cy="49" rx="5" ry="3" fill="#f4a9a0" opacity=".7" />
+      <ellipse cx="58" cy="49" rx="5" ry="3" fill="#f4a9a0" opacity=".7" />
+      {mood === "think" ? (
+        <circle cx="44" cy="51" r="2.6" fill="#2b2b2b" />
+      ) : (
+        <path d="M34 50 Q40 57 46 50" stroke="#2b2b2b" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+      )}
+    </svg>
+  );
+}
+
+/** AI 얼굴: 먹색 동그라미 안에 AI */
+export function AiAvatar({ size = 34 }: { size?: number }) {
+  return (
+    <span
+      className="cute flex shrink-0 items-center justify-center rounded-full bg-ai text-white"
+      style={{ width: size, height: size, fontSize: size * 0.38 }}
+    >
+      AI
     </span>
   );
 }
@@ -80,32 +130,30 @@ export function Chevron({ dir = "right", size = 14 }: { dir?: "right" | "left"; 
 
 // ---------- 투표 ----------
 
-/** 긍정/부정 두 버튼. 한쪽으로 기울지 않게 두 버튼은 똑같은 무게로 보인다. */
-export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void; size?: "md" | "lg" }) {
-  const lg = size === "lg";
+/** 긍정/부정: 크고 동그란 두 버튼. 한쪽으로 기울지 않게 똑같은 크기로, 가운데 vs. */
+export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void; size?: "sm" | "md" | "lg" }) {
+  const d = size === "lg" ? 112 : size === "md" ? 100 : 76;
   return (
-    <div className="grid grid-cols-2 gap-2.5">
-      {(["pro", "con"] as Side[]).map((s) => (
-        <button
-          key={s}
-          onClick={() => onVote(s)}
-          className={`group flex items-center justify-center gap-2 rounded-2xl bg-white font-semibold text-[var(--c-strong,#18221d)] shadow-[0_1px_2px_rgba(24,34,29,0.08),0_4px_12px_-6px_rgba(24,34,29,0.18)] transition active:scale-[0.97] active:bg-pro active:text-white ${
-            lg ? "h-[132px] flex-col gap-3 rounded-[22px] text-[19px]" : "h-[54px] text-[17px]"
-          }`}
-        >
-          <span className={s === "pro"
-                ? "text-[var(--c-body,#3e5248)] group-active:text-white"
-                : "text-[var(--c-soft,#6e8479)] group-active:text-white"}>
-            <Mark side={s} size={lg ? 34 : 18} stroke={lg ? 3 : 2.4} />
-          </span>
-          {label(s)}
-        </button>
+    <div className={`flex items-start justify-center ${size === "sm" ? "gap-6" : "gap-7"}`}>
+      {(["pro", "con"] as Side[]).map((s, i) => (
+        <div key={s} className="contents">
+          {i === 1 && <span className="cute self-center pb-6 text-[15px] text-faint">vs</span>}
+          <button onClick={() => onVote(s)} className="cute flex flex-col items-center gap-2.5 text-[18px] text-ink">
+            <span
+              className={`ball ${s === "pro" ? "ball-pro" : "ball-con"} flex items-center justify-center rounded-full text-white`}
+              style={{ width: d, height: d }}
+            >
+              <Mark side={s} size={d * 0.42} stroke={d * 0.42 * 0.15} />
+            </span>
+            {label(s)}
+          </button>
+        </div>
       ))}
     </div>
   );
 }
 
-/** 투표 결과 한 줄 막대. 아래에 나와 AI가 어느 쪽인지 표시한다. */
+/** 투표 결과: 왼쪽에 나, 오른쪽에 AI(서로 고른 쪽에 서 있음), 가운데 막대 */
 export function SplitResult({
   pro,
   con,
@@ -128,60 +176,40 @@ export function SplitResult({
     return () => cancelAnimationFrame(id);
   }, []);
 
-  const who = (s: Side) =>
-    [me === s && "나", ai === s && "AI"].filter(Boolean) as string[];
-
-  const num = big ? "text-[44px]" : "text-[30px]";
+  const who = (s: Side) => (
+    <div className="flex min-w-[52px] flex-col items-center gap-1">
+      <div className="flex -space-x-2">
+        {me === s && <Mascot size={big ? 40 : 34} mood="happy" />}
+        {ai === s && <AiAvatar size={big ? 38 : 32} />}
+        {me !== s && ai !== s && <span style={{ height: big ? 40 : 34 }} />}
+      </div>
+      <span className="cute text-[12px] text-mute">
+        {[me === s && "나", ai === s && "AI"].filter(Boolean).join(" · ")}
+      </span>
+    </div>
+  );
 
   return (
     <div className="reveal">
-      <div className="flex items-end justify-between">
-        <div className="text-pro">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold">
-            <Mark side="pro" size={13} /> 긍정
-          </p>
-          <p className={`${num} font-bold leading-none tracking-[-0.045em]`}>
-            {proPct}
-            <span className="text-[0.5em] font-semibold">%</span>
-          </p>
-        </div>
-        <div className="text-right text-con">
-          <p className="flex items-center justify-end gap-1.5 text-[13px] font-semibold">
-            부정 <Mark side="con" size={13} />
-          </p>
-          <p className={`${num} font-bold leading-none tracking-[-0.045em]`}>
-            {conPct}
-            <span className="text-[0.5em] font-semibold">%</span>
-          </p>
-        </div>
-      </div>
-
-      <div className={`mt-3 flex gap-[3px] ${big ? "h-4" : "h-3"}`}>
-        <div
-          className="rounded-l-full bg-pro transition-[width] duration-700 ease-out"
-          style={{ width: shown ? `${proPct}%` : "50%", borderRadius: conPct === 0 ? 999 : undefined }}
-        />
-        <div
-          className="flex-1 rounded-r-full bg-con-bar transition-[width] duration-700 ease-out"
-          style={{ borderRadius: proPct === 0 ? 999 : undefined, display: conPct === 0 && shown ? "none" : undefined }}
-        />
-      </div>
-
-      <div className="mt-2.5 flex justify-between">
-        {(["pro", "con"] as Side[]).map((s) => (
-          <div key={s} className="flex gap-1.5">
-            {who(s).map((w) => (
-              <span
-                key={w}
-                className={`rounded-full px-2.5 py-1 text-[12px] font-bold leading-none ${
-                  w === "AI" ? "bg-ai text-white" : "bg-white text-pro shadow-sm"
-                }`}
-              >
-                {w}
-              </span>
-            ))}
+      <div className="flex items-center gap-2">
+        {who("pro")}
+        <div className="flex-1">
+          <div className={`flex gap-[3px] overflow-hidden rounded-full ${big ? "h-5" : "h-4"}`}>
+            <div
+              className="rounded-l-full bg-pro-ball transition-[width] duration-700 ease-out"
+              style={{ width: shown ? `${proPct}%` : "50%", borderRadius: conPct === 0 ? 999 : undefined }}
+            />
+            <div
+              className="flex-1 rounded-r-full bg-con-ball"
+              style={{ borderRadius: proPct === 0 ? 999 : undefined, display: conPct === 0 && shown ? "none" : undefined }}
+            />
           </div>
-        ))}
+          <div className={`cute mt-1.5 flex justify-between ${big ? "text-[20px]" : "text-[15px]"}`}>
+            <span className="text-pro">긍정 {proPct}%</span>
+            <span className="text-con">{conPct}% 부정</span>
+          </div>
+        </div>
+        {who("con")}
       </div>
     </div>
   );
@@ -189,7 +217,7 @@ export function SplitResult({
 
 /** 결과 한 문장: 나·AI·사람들의 관계를 바로 읽히게 */
 export function verdict(me: Side, ai: Side) {
-  return me === ai ? `AI도 ${label(ai)}을 골랐어요` : `AI는 ${label(ai)}을 골랐어요`;
+  return me === ai ? `🤝 AI랑 생각이 같아요` : `⚡ AI랑 생각이 달라요`;
 }
 
 // ---------- 투표 직후 화면 전체를 채우는 "나 × AI" 결과 연출 ----------
