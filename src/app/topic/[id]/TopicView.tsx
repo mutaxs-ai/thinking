@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
 import { categoryTint, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow } from "../../ui";
+import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
   const now = useNow();
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const closeReveal = useCallback(() => setReveal(null), []);
   const myVote = state.votes[topic.id];
 
   const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
@@ -41,7 +45,13 @@ export default function TopicView({ topic }: { topic: Topic }) {
         {!myVote ? (
           <section className="rounded-[28px] bg-card p-5">
             <p className="mb-4 text-center text-[17px] font-bold tracking-[-0.03em]">당신의 생각은?</p>
-            <VoteButtons onVote={(s) => vote(topic.id, s)} size="lg" />
+            <VoteButtons
+              onVote={(s) => {
+                vote(topic.id, s);
+                setReveal({ me: s, ai: topic.ai.side, key: Date.now() });
+              }}
+              size="lg"
+            />
             <p className="mt-4 text-center text-[13px] leading-relaxed text-mute">
               답하면 결과와 AI의 생각, 다른 사람들의 의견이 열려요
             </p>
@@ -57,10 +67,23 @@ export default function TopicView({ topic }: { topic: Topic }) {
 
             <AiCard topic={topic} myVote={myVote} />
 
-            <OpinionList opinions={opinions} likes={state.likes} onLike={toggleLike} />
+            {opinions.length === 0 ? (
+              <FirstOpinionPrompt
+                side={myVote}
+                sameAsAi={myVote === topic.ai.side}
+                onStart={(starter) => {
+                  setDraft(starter);
+                  inputRef.current?.focus();
+                }}
+              />
+            ) : (
+              <OpinionList opinions={opinions} likes={state.likes} onLike={toggleLike} />
+            )}
           </div>
         )}
       </div>
+
+      <VoteRevealBanner reveal={reveal} onDone={closeReveal} />
 
       {myVote && (
         <Composer
@@ -68,6 +91,9 @@ export default function TopicView({ topic }: { topic: Topic }) {
           nickname={state.nickname}
           onNickname={setNickname}
           onSubmit={(text) => addOpinion(topic.id, text)}
+          text={draft}
+          setText={setDraft}
+          inputRef={inputRef}
         />
       )}
     </main>
@@ -132,13 +158,18 @@ function Composer({
   nickname,
   onNickname,
   onSubmit,
+  text,
+  setText,
+  inputRef,
 }: {
   side: Side;
   nickname: string;
   onNickname: (n: string) => void;
   onSubmit: (text: string) => void;
+  text: string;
+  setText: (t: string) => void;
+  inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
-  const [text, setText] = useState("");
   const [editName, setEditName] = useState(false);
   const [sent, setSent] = useState(false);
   const max = 200;
@@ -181,6 +212,7 @@ function Composer({
           }}
         >
           <textarea
+            ref={inputRef}
             value={text}
             onChange={(e) => {
               setText(e.target.value.slice(0, max));
@@ -202,6 +234,45 @@ function Composer({
         </form>
       </div>
     </div>
+  );
+}
+
+/** 아직 의견이 하나도 없을 때: 첫 의견을 쉽게 시작하도록 짧은 질문과 시작 문장을 보여 준다 */
+function FirstOpinionPrompt({
+  side,
+  sameAsAi,
+  onStart,
+}: {
+  side: Side;
+  sameAsAi: boolean;
+  onStart: (starter: string) => void;
+}) {
+  const starters = [
+    "제 경험으로는 ",
+    "가장 중요한 건 ",
+    sameAsAi ? "AI와 같은 쪽이지만 이유는 조금 달라요. " : "AI와 다르게 생각한 이유는 ",
+  ];
+  return (
+    <section className="reveal rounded-[28px] border border-dashed border-con-bar px-6 py-7 text-center">
+      <p className="text-[13px] font-semibold text-mute">아직 아무도 의견을 남기지 않았어요</p>
+      <p className="mt-2 text-[22px] font-[680] leading-[1.35] tracking-[-0.035em]">
+        왜 {label(side)}을 골랐나요?
+      </p>
+      <p className="mt-2 text-[14px] leading-relaxed text-mute">
+        첫 의견을 남겨 보세요. 한 줄이면 충분해요.
+      </p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {starters.map((t) => (
+          <button
+            key={t}
+            onClick={() => onStart(t)}
+            className="rounded-full bg-card px-4 py-2.5 text-[14px] font-semibold text-ink-2 transition active:scale-95 active:bg-pro-soft"
+          >
+            {t.trim().replace(/\.$/, "")}…
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -48,3 +48,28 @@ body {
   .wx-drop, .wx-flake { animation: none; display: none; }
   .reveal { animation: none; }
 }
+
+/* 투표 직후 배너: 튀어 오르고, 잠깐 머물고, 사라진다 */
+@keyframes overlay-life {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes pop {
+  0% { transform: scale(0.7) translateY(20px); opacity: 0; }
+  55% { transform: scale(1.04); opacity: 1; }
+  75% { transform: scale(0.99); }
+  100% { transform: scale(1); }
+}
+@keyframes sign {
+  0%, 30% { transform: scale(0); }
+  60% { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+.reveal-overlay { animation: overlay-life 2.6s ease both; }
+.reveal-pop { animation: pop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.reveal-sign { display: inline-block; animation: sign 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-pop, .reveal-sign { animation: none; }
+}

@@ -191,3 +191,67 @@ export function SplitResult({
 export function verdict(me: Side, ai: Side) {
   return me === ai ? `AI도 ${label(ai)}을 골랐어요` : `AI는 ${label(ai)}을 골랐어요`;
 }
+
+// ---------- 투표 직후 크게 떴다 사라지는 배너 ----------
+
+export type Reveal = { me: Side; ai: Side; key: number };
+
+/** 투표하자마자 "AI와 생각이 같아요 / 달라요"를 화면 가운데에 크게 보여 주고 2.6초 뒤 사라진다. 누르면 바로 닫힌다. */
+export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; onDone: () => void }) {
+  useEffect(() => {
+    if (!reveal) return;
+    const id = setTimeout(onDone, 2600);
+    return () => clearTimeout(id);
+  }, [reveal, onDone]);
+
+  if (!reveal) return null;
+  const same = reveal.me === reveal.ai;
+
+  return (
+    <div
+      key={reveal.key}
+      role="status"
+      aria-live="polite"
+      onClick={onDone}
+      className="reveal-overlay fixed inset-0 z-50 flex items-center justify-center bg-white/55 px-8 backdrop-blur-[6px]"
+    >
+      <div
+        className="reveal-pop w-full max-w-[320px] rounded-[32px] px-6 pb-7 pt-8 text-center text-white shadow-[0_30px_60px_-20px_rgba(20,30,25,0.55)]"
+        style={{
+          background: same
+            ? "linear-gradient(160deg, #4f6a5c 0%, #2f4238 100%)"
+            : "linear-gradient(160deg, #2b3631 0%, #171f1b 100%)",
+        }}
+      >
+        <div className="flex items-center justify-center gap-4">
+          <Badge who="나" side={reveal.me} />
+          <span className="reveal-sign text-[34px] font-bold leading-none text-white/90">{same ? "=" : "≠"}</span>
+          <Badge who="AI" side={reveal.ai} dark />
+        </div>
+        <p className="mt-6 text-[30px] font-[750] leading-[1.2] tracking-[-0.04em]">
+          AI와 생각이
+          <br />
+          {same ? "같아요" : "달라요"}
+        </p>
+        <p className="mt-3 text-[14px] leading-relaxed text-white/70">
+          {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Badge({ who, side, dark = false }: { who: string; side: Side; dark?: boolean }) {
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <span
+        className={`flex h-[68px] w-[68px] items-center justify-center rounded-full ${
+          dark ? "bg-white text-[#1f2b25]" : "bg-white/15 text-white ring-2 ring-white/40"
+        }`}
+      >
+        <Mark side={side} size={30} stroke={3} />
+      </span>
+      <span className="text-[13px] font-bold text-white/85">{who}</span>
+    </div>
+  );
+}

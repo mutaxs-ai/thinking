@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
 import { categoryDot, categoryTint, categoryTintLight, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
 import Logo from "./Logo";
-import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow, verdict } from "./ui";
+import {
+  CategoryTag,
+  Chevron,
+  Mark,
+  SplitResult,
+  VoteButtons,
+  VoteRevealBanner,
+  TimeLeft,
+  useNow,
+  verdict,
+  type Reveal,
+} from "./ui";
 
 const weekday = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY = 86_400_000;
@@ -23,6 +34,12 @@ export default function Home() {
   const { state, vote } = useStore();
   const now = useNow();
   const weather = useSeoulWeather();
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const closeReveal = useCallback(() => setReveal(null), []);
+  const answer = (t: Topic, s: Side) => {
+    vote(t.id, s);
+    setReveal({ me: s, ai: t.ai.side, key: Date.now() });
+  };
 
   const open = now
     ? topics
@@ -38,6 +55,7 @@ export default function Home() {
   return (
     <main className="relative px-5 pb-20 pt-[max(env(safe-area-inset-top),20px)]">
       <WeatherBackground weather={weather} />
+      <VoteRevealBanner reveal={reveal} onDone={closeReveal} />
 
       <header className="flex h-12 items-center justify-between">
         <Logo height={24} />
@@ -72,7 +90,7 @@ export default function Home() {
 
       {now && hero && (
         <div className="mt-6">
-          <QuestionCard topic={hero} now={now} myVote={state.votes[hero.id]} onVote={(s) => vote(hero.id, s)} hero />
+          <QuestionCard topic={hero} now={now} myVote={state.votes[hero.id]} onVote={(s) => answer(hero, s)} hero />
         </div>
       )}
 
@@ -82,7 +100,7 @@ export default function Home() {
           <ul className="mt-3 space-y-3">
             {rest.map((t) => (
               <li key={t.id}>
-                <QuestionCard topic={t} now={now} myVote={state.votes[t.id]} onVote={(s) => vote(t.id, s)} />
+                <QuestionCard topic={t} now={now} myVote={state.votes[t.id]} onVote={(s) => answer(t, s)} />
               </li>
             ))}
           </ul>
