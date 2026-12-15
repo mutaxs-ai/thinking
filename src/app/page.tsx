@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
-import { categoryTint, label } from "@/lib/theme";
+import { categoryDot, categoryTint, categoryTintLight, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
@@ -78,7 +78,7 @@ export default function Home() {
 
       {now && rest.length > 0 && (
         <section className="mt-10">
-          <SectionTitle title={`다른 질문 ${rest.length}`} sub="오늘 열려 있는 질문이에요" />
+          <SectionTitle title="지난 질문" sub="아직 답할 수 있어요" />
           <ul className="mt-3 space-y-3">
             {rest.map((t) => (
               <li key={t.id}>
@@ -93,7 +93,7 @@ export default function Home() {
 
       {past.length > 0 && (
         <section className="mt-14">
-          <SectionTitle title="지난 질문" sub="마감된 질문도 답하고 결과를 볼 수 있어요" />
+          <SectionTitle title="마감된 질문" sub="마감됐어도 답하고 결과를 볼 수 있어요" />
           <ul className="mt-3 divide-y divide-line">
             {past.map((t) => (
               <PastRow key={t.id} topic={t} voted={state.votes[t.id]} />
@@ -148,7 +148,7 @@ function QuestionCard({
       className={`overflow-hidden rounded-[28px] ${
         hero ? "shadow-[0_1px_2px_rgba(24,34,29,0.06),0_16px_40px_-20px_rgba(24,34,29,0.3)]" : ""
       }`}
-      style={{ background: categoryTint[topic.category] }}
+      style={{ background: hero ? categoryTint[topic.category] : categoryTintLight[topic.category] }}
     >
       <div className={hero ? "p-6" : "p-5"}>
         <Link href={href} className="block">
@@ -157,7 +157,7 @@ function QuestionCard({
             <TimeLeft topic={topic} now={now} />
           </div>
           <h3
-            className={`mt-3 font-bold tracking-[-0.04em] text-ink ${
+            className={`mt-3 font-bold tracking-[-0.04em] ${hero ? "text-ink" : "text-ink-2"} ${
               hero ? "text-[27px] leading-[1.3]" : "text-[20px] leading-[1.35]"
             }`}
           >
@@ -282,7 +282,12 @@ function PastRow({ topic, voted }: { topic: Topic; voted?: Side }) {
               </span>
             </div>
           ) : (
-            <p className="mt-2 inline-flex rounded-full bg-tint px-3 py-1 text-[12px] font-semibold text-pro">답하고 결과 보기</p>
+            <p
+              className="mt-2 inline-flex rounded-full px-3 py-1 text-[12px] font-semibold"
+              style={{ background: categoryTintLight[topic.category], color: categoryDot[topic.category] }}
+            >
+              답하고 결과 보기
+            </p>
           )}
         </div>
         <span className="text-faint">
