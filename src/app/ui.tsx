@@ -192,20 +192,34 @@ export function verdict(me: Side, ai: Side) {
   return me === ai ? `AI도 ${label(ai)}을 골랐어요` : `AI는 ${label(ai)}을 골랐어요`;
 }
 
-// ---------- 투표 직후 크게 떴다 사라지는 배너 ----------
+// ---------- 투표 직후 꽝 부딪히며 떴다 사라지는 배너 ----------
 
 export type Reveal = { me: Side; ai: Side; key: number };
 
-/** 투표하자마자 "AI와 생각이 같아요 / 달라요"를 화면 가운데에 크게 보여 주고 2.6초 뒤 사라진다. 누르면 바로 닫힌다. */
+const BANNER_MS = 2800; // globals.css 의 bn-life 와 같은 길이
+const IMPACT_MS = 400; // 나와 AI가 부딪히는 순간
+const BITS = 18;
+
+/** 투표하자마자 나와 AI가 양쪽에서 날아와 부딪히고 "같아요 / 달라요"가 튀어나온다. 누르면 바로 닫힌다. */
 export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; onDone: () => void }) {
   useEffect(() => {
     if (!reveal) return;
-    const id = setTimeout(onDone, 2600);
-    return () => clearTimeout(id);
+    const close = setTimeout(onDone, BANNER_MS);
+    // 부딪히는 순간 휴대폰도 같이 울린다 (지원하는 기기만)
+    const buzz = setTimeout(() => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      navigator.vibrate?.(reveal.me === reveal.ai ? 35 : [45, 40, 70]);
+    }, IMPACT_MS);
+    return () => {
+      clearTimeout(close);
+      clearTimeout(buzz);
+    };
   }, [reveal, onDone]);
 
   if (!reveal) return null;
   const same = reveal.me === reveal.ai;
+  const colors = same ? ["#ffffff", "#bfe0cb", "#f0cf8e"] : ["#ffffff", "#f0a79f", "#e0685d"];
+  const glow = colors[2];
 
   return (
     <div
@@ -213,45 +227,102 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
       role="status"
       aria-live="polite"
       onClick={onDone}
-      className="reveal-overlay fixed inset-0 z-50 flex items-center justify-center bg-white/55 px-8 backdrop-blur-[6px]"
+      className="bn-overlay fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#18221d]/55 backdrop-blur-[3px]"
     >
-      <div
-        className="reveal-pop w-full max-w-[320px] rounded-[32px] px-6 pb-7 pt-8 text-center text-white shadow-[0_30px_60px_-20px_rgba(20,30,25,0.55)]"
-        style={{
-          background: same
-            ? "linear-gradient(160deg, #4f6a5c 0%, #2f4238 100%)"
-            : "linear-gradient(160deg, #2b3631 0%, #171f1b 100%)",
-        }}
-      >
-        <div className="flex items-center justify-center gap-4">
-          <Badge who="나" side={reveal.me} />
-          <span className="reveal-sign text-[34px] font-bold leading-none text-white/90">{same ? "=" : "≠"}</span>
-          <Badge who="AI" side={reveal.ai} dark />
+      <div className={`relative w-[228px] ${same ? "" : "bn-shake"}`}>
+        {/* 충격: 퍼지는 고리 두 개, 튀는 조각. 부딪히는 지점(동그라미 높이)이 중심 */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[44px]">
+          {["", "bn-ring-2"].map((c) => (
+            <span
+              key={c}
+              className={`bn-ring ${c} absolute -left-[210px] -top-[210px] h-[420px] w-[420px] rounded-full border-[5px]`}
+              style={{ borderColor: c ? glow : "#fff" }}
+            />
+          ))}
+          {Array.from({ length: BITS }, (_, i) => (
+            <span
+              key={i}
+              className="bn-bit absolute -left-1 -top-1 w-2 rounded-full"
+              style={
+                {
+                  height: same ? 8 + (i % 3) * 2 : 16 + (i % 3) * 8,
+                  background: colors[i % 3],
+                  transformOrigin: "50% 4px",
+                  "--a": `${(360 / BITS) * i + (i % 2) * 7}deg`,
+                  "--d": `${-(150 + (i % 4) * 26)}px`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
         </div>
-        <p className="mt-6 text-[30px] font-[750] leading-[1.2] tracking-[-0.04em]">
-          AI와 생각이
-          <br />
-          {same ? "같아요" : "달라요"}
-        </p>
-        <p className="mt-3 text-[14px] leading-relaxed text-white/70">
-          {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
-        </p>
+
+        <div
+          aria-hidden
+          className="bn-card absolute inset-0 rounded-[26px]"
+          style={{
+            background: same
+              ? "linear-gradient(160deg, #4f6a5c 0%, #2f4238 100%)"
+              : "linear-gradient(160deg, #7d3f3b 0%, #2a1a19 100%)",
+            boxShadow: `0 0 0 1.5px ${glow}66, 0 0 44px -6px ${glow}99, 0 20px 40px -16px rgba(0,0,0,0.6)`,
+          }}
+        />
+
+        {/* 번쩍임은 카드 위를 덮는다 */}
+        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[44px]">
+          <span
+            className="bn-flash absolute -left-[190px] -top-[190px] h-[380px] w-[380px] rounded-full"
+            style={{ background: `radial-gradient(circle, #fff 0%, ${glow}cc 28%, transparent 68%)` }}
+          />
+        </div>
+
+        <div className="relative px-4 pb-4 pt-[18px] text-center text-white">
+          <div className="flex items-center justify-center gap-3">
+            <Badge who="나" side={reveal.me} from="-60vw" hit="20px" back={same ? "-6px" : "-22px"} />
+            <span className="bn-sign mb-5 w-6 text-[26px] font-extrabold leading-none" style={{ color: glow }}>
+              {same ? "=" : "≠"}
+            </span>
+            <Badge who="AI" side={reveal.ai} dark from="60vw" hit="-20px" back={same ? "6px" : "22px"} />
+          </div>
+          <p className="bn-title mt-2.5 whitespace-nowrap text-[21px] font-[750] leading-tight tracking-[-0.04em]">
+            AI와 생각이 {same ? "같아요" : "달라요"}
+          </p>
+          <p className="bn-sub mt-1 text-[12.5px] text-white/75">
+            {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
+          </p>
+        </div>
       </div>
     </div>
   );
 }
 
-function Badge({ who, side, dark = false }: { who: string; side: Side; dark?: boolean }) {
+function Badge({
+  who,
+  side,
+  dark = false,
+  from,
+  hit,
+  back,
+}: {
+  who: string;
+  side: Side;
+  dark?: boolean;
+  from: string;
+  hit: string;
+  back: string;
+}) {
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div
+      className="bn-hit flex flex-col items-center gap-1"
+      style={{ "--from": from, "--hit": hit, "--back": back } as React.CSSProperties}
+    >
       <span
-        className={`flex h-[68px] w-[68px] items-center justify-center rounded-full ${
-          dark ? "bg-white text-[#1f2b25]" : "bg-white/15 text-white ring-2 ring-white/40"
+        className={`flex h-[52px] w-[52px] items-center justify-center rounded-full ${
+          dark ? "bg-white text-[#1f2b25]" : "bg-[#3e5248] text-white ring-2 ring-white/70"
         }`}
       >
-        <Mark side={side} size={30} stroke={3} />
+        <Mark side={side} size={24} stroke={3} />
       </span>
-      <span className="text-[13px] font-bold text-white/85">{who}</span>
+      <span className="text-[12px] font-bold text-white/90">{who}</span>
     </div>
   );
 }
