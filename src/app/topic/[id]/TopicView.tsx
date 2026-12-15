@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
-import { label } from "@/lib/theme";
+import { categoryTint, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
 import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow } from "../../ui";
 
@@ -27,7 +27,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
         </Link>
       </nav>
 
-      <header className="px-5 pb-8 pt-4">
+      <header className="mx-3 mb-6 rounded-[30px] px-5 pb-7 pt-5" style={{ background: categoryTint[topic.category] }}>
         <div className="flex items-center justify-between">
           <CategoryTag category={topic.category} />
           {now && <TimeLeft topic={topic} now={now} />}
@@ -247,7 +247,7 @@ function OpinionList({
             key={f}
             onClick={() => setFilter(f)}
             className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold transition ${
-              filter === f ? "bg-ink text-white" : "bg-card text-ink-2"
+              filter === f ? "bg-pro text-white" : "bg-card text-ink-2"
             }`}
           >
             {f !== "all" && <Mark side={f} size={11} />}
