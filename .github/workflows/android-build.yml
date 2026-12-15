@@ -1,0 +1,44 @@
+# 안드로이드 앱(TWA) .aab 빌드. 서명되지 않은 파일을 만들고, 서명은 업로드 키로 따로 함.
+name: Android app build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android-twa/**"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-twa
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.14.3"
+      - name: Build unsigned bundle
+        run: gradle --no-daemon :app:bundleRelease
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-release-unsigned
+          path: android-twa/app/build/outputs/bundle/release/*.aab
+      # 결과물을 android-build-output 브랜치에도 올림 (artifact를 받을 수 없는 환경용)
+      - name: Push bundle to output branch
+        run: |
+          mkdir -p /tmp/out && cp app/build/outputs/bundle/release/*.aab /tmp/out/
+          cd /tmp/out
+          git init -q -b android-build-output
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "unsigned bundle from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" android-build-output

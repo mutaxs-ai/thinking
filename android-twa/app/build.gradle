@@ -1,0 +1,33 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.mutaxs.thinking"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.mutaxs.thinking"
+        minSdk 24
+        targetSdk 36
+        // Play에 새로 올릴 때마다 versionCode를 1씩 올려야 함
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // 서명은 빌드 후 업로드 키로 따로 함 (키는 저장소에 두지 않음)
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+}
