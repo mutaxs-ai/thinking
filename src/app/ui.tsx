@@ -192,24 +192,60 @@ export function verdict(me: Side, ai: Side) {
   return me === ai ? `AI도 ${label(ai)}을 골랐어요` : `AI는 ${label(ai)}을 골랐어요`;
 }
 
-// ---------- 투표 직후 꽝 부딪히며 떴다 사라지는 배너 ----------
+// ---------- 투표 직후 화면 전체를 채우는 "나 × AI" 결과 연출 ----------
 
 export type Reveal = { me: Side; ai: Side; key: number };
 
-const BANNER_MS = 2800; // globals.css 의 bn-life 와 같은 길이
-const IMPACT_MS = 400; // 나와 AI가 부딪히는 순간
-const BITS = 18;
+const BANNER_MS = 3600; // 보여 주는 시간 (들어오기 0.6초 포함)
+const FADE_MS = 650; // 스르륵 사라지는 시간 (globals.css 의 rv-out 과 같은 길이)
+const MEET_MS = 720; // 나와 AI가 만나는 순간 (같으면 합쳐지고, 다르면 밀어낸다)
+const SPARKS = 26;
 
-/** 투표하자마자 나와 AI가 양쪽에서 날아와 부딪히고 "같아요 / 달라요"가 튀어나온다. 누르면 바로 닫힌다. */
+// 반짝이 위치는 매번 같게 (화면 깜빡임·서버 렌더 차이 방지)
+const sparks = Array.from({ length: SPARKS }, (_, i) => ({
+  x: (i * 37 + 11) % 100,
+  y: 30 + ((i * 53) % 65),
+  s: 2 + (i % 3),
+  d: 0.7 + ((i * 13) % 10) / 10,
+  t: 2 + (i % 4) * 0.45,
+}));
+
+const palette = {
+  same: {
+    base: "#0f1a14",
+    aura: ["#3f7a5a", "#d9b56e", "#7fbf98"],
+    accent: "#f4dfa6",
+  },
+  diff: {
+    base: "#1a0e0e",
+    aura: ["#8a3f3c", "#c86a55", "#e58a6c"],
+    accent: "#ffc9b5",
+  },
+};
+
+/** 투표하자마자 화면 전체가 물들고, 양쪽에서 나와 AI가 다가와 같으면 하나로 합쳐지고 다르면 서로 밀어낸다. 누르면 바로 닫힌다. */
 export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; onDone: () => void }) {
+  // 닫을 때도 뚝 끊기지 않게: 먼저 스르륵 사라지는 중(leaving)으로 바꾸고, 다 사라진 뒤 치운다
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const leave = () => {
+    if (!reveal || leaving === reveal.key) return;
+    setLeaving(reveal.key);
+  };
+
+  useEffect(() => {
+    if (!reveal || leaving !== reveal.key) return;
+    const t = setTimeout(onDone, FADE_MS);
+    return () => clearTimeout(t);
+  }, [leaving, reveal, onDone]);
+
   useEffect(() => {
     if (!reveal) return;
-    const close = setTimeout(onDone, BANNER_MS);
-    // 부딪히는 순간 휴대폰도 같이 울린다 (지원하는 기기만)
+    const close = setTimeout(() => setLeaving(reveal.key), BANNER_MS);
+    // 만나는 순간 휴대폰도 같이 울린다 (지원하는 기기만)
     const buzz = setTimeout(() => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      navigator.vibrate?.(reveal.me === reveal.ai ? 35 : [45, 40, 70]);
-    }, IMPACT_MS);
+      navigator.vibrate?.(reveal.me === reveal.ai ? [18, 60, 28] : [40, 50, 60]);
+    }, MEET_MS);
     return () => {
       clearTimeout(close);
       clearTimeout(buzz);
@@ -218,111 +254,245 @@ export function VoteRevealBanner({ reveal, onDone }: { reveal: Reveal | null; on
 
   if (!reveal) return null;
   const same = reveal.me === reveal.ai;
-  const colors = same ? ["#ffffff", "#bfe0cb", "#f0cf8e"] : ["#ffffff", "#f0a79f", "#e0685d"];
-  const glow = colors[2];
+  const c = same ? palette.same : palette.diff;
+  const word = same ? "같은 생각" : "다른 생각";
 
   return (
     <div
       key={reveal.key}
       role="status"
       aria-live="polite"
-      onClick={onDone}
-      className="bn-overlay fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#18221d]/55 backdrop-blur-[3px]"
+      onClick={leave}
+      className={`rv ${leaving === reveal.key ? "rv-out" : ""} fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-center overflow-hidden text-white ${
+        same ? "rv-same" : "rv-diff"
+      }`}
+      style={{ background: c.base }}
     >
-      <div className={`relative w-[228px] ${same ? "" : "bn-shake"}`}>
-        {/* 충격: 퍼지는 고리 두 개, 튀는 조각. 부딪히는 지점(동그라미 높이)이 중심 */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[44px]">
-          {["", "bn-ring-2"].map((c) => (
-            <span
-              key={c}
-              className={`bn-ring ${c} absolute -left-[210px] -top-[210px] h-[420px] w-[420px] rounded-full border-[5px]`}
-              style={{ borderColor: c ? glow : "#fff" }}
-            />
-          ))}
-          {Array.from({ length: BITS }, (_, i) => (
+      {/* 바탕: 가운데서 번지는 빛 + 천천히 흐르는 오로라 */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <span
+          className="rv-bloom absolute left-1/2 top-[42%] h-[160vmax] w-[160vmax] rounded-full"
+          style={{ background: `radial-gradient(circle, ${c.aura[0]} 0%, ${c.aura[0]}55 32%, transparent 62%)` }}
+        />
+        {c.aura.map((col, i) => (
+          <span
+            key={i}
+            className={`rv-aura rv-aura-${i} absolute h-[90vmax] w-[90vmax] rounded-full`}
+            style={{ background: `radial-gradient(circle, ${col}aa 0%, ${col}33 38%, transparent 66%)` }}
+          />
+        ))}
+        {sparks.map((p, i) => (
+          <span
+            key={i}
+            className="rv-spark absolute rounded-full bg-white"
+            style={
+              {
+                left: `${p.x}%`,
+                top: `${p.y}%`,
+                width: p.s,
+                height: p.s,
+                animationDelay: `${p.d}s`,
+                "--t": `${p.t}s`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+        {same ? (
+          <Fireworks colors={["#ffffff", c.accent, c.aura[2]]} />
+        ) : (
+          <span className="rv-strike-flash absolute inset-0 bg-white" />
+        )}
+        {/* 아주 옅은 결 (고급스러운 질감) */}
+        <span className="rv-grain absolute inset-0" />
+      </div>
+
+      {/* 나 · AI */}
+      <div className={`relative h-[150px] w-full ${same ? "" : "rv-jolt"}`}>
+        <span
+          aria-hidden
+          className="rv-halo absolute left-1/2 top-[54px] h-[260px] w-[260px] rounded-full"
+          style={{ background: `radial-gradient(circle, #ffffff 0%, ${c.accent}aa 22%, transparent 64%)` }}
+        />
+        {same && (
+          <span
+            aria-hidden
+            className="rv-ring absolute left-1/2 top-[54px] h-[220px] w-[220px] rounded-full border"
+            style={{ borderColor: `${c.accent}cc` }}
+          />
+        )}
+        {!same && <Lightning glow={c.accent} />}
+        <Orb who="나" side={reveal.me} tint={c.aura[0]} glow={c.aura[2]} dir={-1} same={same} />
+        <Orb who="AI" side={reveal.ai} tint={c.aura[1]} glow={c.accent} dir={1} same={same} />
+      </div>
+
+      {/* 글씨 */}
+      <div className="relative mt-4 px-6 text-center">
+        <p className="rv-eyebrow text-[13px] font-semibold uppercase tracking-[0.22em]" style={{ color: c.accent }}>
+          나와 AI는
+        </p>
+        <p className="mt-3 whitespace-nowrap text-[50px] font-[780] leading-none tracking-[-0.055em]">
+          {[...word].map((ch, i) => (
             <span
               key={i}
-              className="bn-bit absolute -left-1 -top-1 w-2 rounded-full"
-              style={
-                {
-                  height: same ? 8 + (i % 3) * 2 : 16 + (i % 3) * 8,
-                  background: colors[i % 3],
-                  transformOrigin: "50% 4px",
-                  "--a": `${(360 / BITS) * i + (i % 2) * 7}deg`,
-                  "--d": `${-(150 + (i % 4) * 26)}px`,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-
-        <div
-          aria-hidden
-          className="bn-card absolute inset-0 rounded-[26px]"
-          style={{
-            background: same
-              ? "linear-gradient(160deg, #4f6a5c 0%, #2f4238 100%)"
-              : "linear-gradient(160deg, #7d3f3b 0%, #2a1a19 100%)",
-            boxShadow: `0 0 0 1.5px ${glow}66, 0 0 44px -6px ${glow}99, 0 20px 40px -16px rgba(0,0,0,0.6)`,
-          }}
-        />
-
-        {/* 번쩍임은 카드 위를 덮는다 */}
-        <div aria-hidden className="pointer-events-none absolute left-1/2 top-[44px]">
-          <span
-            className="bn-flash absolute -left-[190px] -top-[190px] h-[380px] w-[380px] rounded-full"
-            style={{ background: `radial-gradient(circle, #fff 0%, ${glow}cc 28%, transparent 68%)` }}
-          />
-        </div>
-
-        <div className="relative px-4 pb-4 pt-[18px] text-center text-white">
-          <div className="flex items-center justify-center gap-3">
-            <Badge who="나" side={reveal.me} from="-60vw" hit="20px" back={same ? "-6px" : "-22px"} />
-            <span className="bn-sign mb-5 w-6 text-[26px] font-extrabold leading-none" style={{ color: glow }}>
-              {same ? "=" : "≠"}
+              className="rv-char inline-block"
+              style={{ animationDelay: `${0.86 + i * 0.07}s`, width: ch === " " ? "0.28em" : undefined }}
+            >
+              {ch}
             </span>
-            <Badge who="AI" side={reveal.ai} dark from="60vw" hit="-20px" back={same ? "6px" : "22px"} />
-          </div>
-          <p className="bn-title mt-2.5 whitespace-nowrap text-[21px] font-[750] leading-tight tracking-[-0.04em]">
-            AI와 생각이 {same ? "같아요" : "달라요"}
-          </p>
-          <p className="bn-sub mt-1 text-[12.5px] text-white/75">
-            {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
-          </p>
-        </div>
+          ))}
+        </p>
+        <span
+          aria-hidden
+          className="rv-line mx-auto mt-5 block h-px w-24"
+          style={{ background: `linear-gradient(90deg, transparent, ${c.accent}, transparent)` }}
+        />
+        <p className="rv-sub mt-4 text-[15px] font-medium text-white/80">
+          {same ? `둘 다 ${label(reveal.me)}을 골랐어요` : `나는 ${label(reveal.me)}, AI는 ${label(reveal.ai)}`}
+        </p>
+      </div>
+
+      <p className="rv-hint absolute bottom-[max(28px,env(safe-area-inset-bottom))] text-[12px] text-white/45">
+        눌러서 닫기
+      </p>
+    </div>
+  );
+}
+
+function Orb({
+  who,
+  side,
+  tint,
+  glow,
+  dir,
+  same,
+}: {
+  who: string;
+  side: Side;
+  tint: string;
+  glow: string;
+  dir: -1 | 1;
+  same: boolean;
+}) {
+  // 같으면 맞닿아 하나처럼, 다르면 멀리 밀려난다
+  const rest = same ? 42 : 106;
+  return (
+    <div
+      className={`absolute left-1/2 top-[54px] ${same ? "rv-orb-same" : "rv-orb-diff"}`}
+      style={{ "--from": `${dir * 62}vw`, "--meet": `${dir * 36}px`, "--rest": `${dir * rest}px` } as React.CSSProperties}
+    >
+      <div className="-ml-[42px] -mt-[42px] flex flex-col items-center">
+        {/* 유리 구슬: 위쪽 반사광 + 색 머금은 속 + 가는 테두리 */}
+        <span
+          className="relative flex h-[84px] w-[84px] items-center justify-center rounded-full"
+          style={{
+            background: `radial-gradient(circle at 32% 24%, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.08) 34%, transparent 60%), radial-gradient(circle at 50% 80%, ${tint}ee 0%, ${tint}88 55%, ${tint}55 100%)`,
+            boxShadow: `inset 0 0 0 1px rgba(255,255,255,0.4), inset 0 -10px 24px -8px ${glow}88, 0 0 46px -6px ${glow}cc, 0 20px 40px -16px rgba(0,0,0,0.75)`,
+          }}
+        >
+          <Glyph side={side} glow={glow} />
+        </span>
+        <span className="rv-who mt-3 text-[12px] font-semibold tracking-[0.18em] text-white/85">{who}</span>
       </div>
     </div>
   );
 }
 
-function Badge({
-  who,
-  side,
-  dark = false,
-  from,
-  hit,
-  back,
-}: {
-  who: string;
-  side: Side;
-  dark?: boolean;
-  from: string;
-  hit: string;
-  back: string;
-}) {
+/** 배너용 ○ ✕: 굵고 둥근 선이 스르륵 그려지며 빛난다 */
+function Glyph({ side, glow }: { side: Side; glow: string }) {
   return (
-    <div
-      className="bn-hit flex flex-col items-center gap-1"
-      style={{ "--from": from, "--hit": hit, "--back": back } as React.CSSProperties}
+    <svg
+      width={40}
+      height={40}
+      viewBox="0 0 40 40"
+      aria-hidden
+      className="rv-glyph"
+      style={{ filter: `drop-shadow(0 0 6px ${glow}) drop-shadow(0 0 14px ${glow}aa)` }}
     >
-      <span
-        className={`flex h-[52px] w-[52px] items-center justify-center rounded-full ${
-          dark ? "bg-white text-[#1f2b25]" : "bg-[#3e5248] text-white ring-2 ring-white/70"
-        }`}
+      {side === "pro" ? (
+        <circle cx="20" cy="20" r="13" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} transform="rotate(-90 20 20)" />
+      ) : (
+        <>
+          <path d="M9 9 L31 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} />
+          <path d="M31 9 L9 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" pathLength={1} className="rv-glyph-2" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** 같을 때: 폭죽이 화면 곳곳에서 차례로 올라가 터진다 */
+const BURSTS = [
+  { x: 24, y: 20, at: 0.78, c: 1 },
+  { x: 77, y: 15, at: 1.0, c: 2 },
+  { x: 52, y: 9, at: 1.28, c: 0 },
+  { x: 14, y: 64, at: 1.52, c: 2 },
+  { x: 86, y: 60, at: 1.7, c: 1 },
+];
+const RAYS = 16;
+
+function Fireworks({ colors }: { colors: string[] }) {
+  return (
+    <>
+      {BURSTS.map((b, k) => (
+        <span key={k} className="absolute" style={{ left: `${b.x}%`, top: `${b.y}%` }}>
+          {/* 쏘아 올리는 꼬리 */}
+          <span
+            className="rv-rocket absolute -left-px top-0 h-10 w-[2px] rounded-full"
+            style={{ animationDelay: `${b.at - 0.42}s`, background: `linear-gradient(${colors[b.c]}, transparent)` }}
+          />
+          {/* 터지는 순간의 빛 */}
+          <span
+            className="rv-pop absolute -left-[40px] -top-[40px] h-20 w-20 rounded-full"
+            style={{ animationDelay: `${b.at}s`, background: `radial-gradient(circle, #fff 0%, ${colors[b.c]}99 30%, transparent 70%)` }}
+          />
+          {Array.from({ length: RAYS }, (_, i) => (
+            <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${(360 / RAYS) * i + k * 9}deg)` }}>
+              <span
+                className="rv-ray absolute -left-px h-[14px] w-[2.5px] rounded-full"
+                style={
+                  {
+                    animationDelay: `${b.at}s`,
+                    background: `linear-gradient(${i % 3 ? colors[b.c] : "#fff"}, transparent)`,
+                    "--d": `${-(58 + (i % 4) * 14 + (k % 2) * 12)}px`,
+                  } as React.CSSProperties
+                }
+              />
+            </span>
+          ))}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** 다를 때: 하늘에서 번개가 둘 사이로 내리꽂히고 화면이 번쩍인다 */
+function Lightning({ glow }: { glow: string }) {
+  const bolt = "M34 0 L22 70 L38 74 L18 150 L34 154 L14 236 L30 240 L24 300";
+  const branch = "M22 70 L6 104 L14 108 L2 140";
+  return (
+    <>
+      <svg
+        aria-hidden
+        viewBox="0 0 48 300"
+        preserveAspectRatio="none"
+        className="rv-bolt pointer-events-none absolute left-1/2 top-[54px] h-[min(50vh,420px)] w-[64px] -translate-x-1/2 -translate-y-full overflow-visible"
+        style={{ filter: `drop-shadow(0 0 6px #fff) drop-shadow(0 0 18px ${glow})` }}
       >
-        <Mark side={side} size={24} stroke={3} />
+        <path d={bolt} fill="none" stroke={glow} strokeWidth="7" strokeLinejoin="round" strokeLinecap="round" opacity="0.55" pathLength={1} className="rv-bolt-path" />
+        <path d={bolt} fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path" />
+        <path d={branch} fill="none" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" pathLength={1} className="rv-bolt-path rv-bolt-branch" />
+      </svg>
+      {/* 내리꽂힌 자리에서 튀는 불꽃 */}
+      <span aria-hidden className="pointer-events-none absolute left-1/2 top-[54px]">
+        {Array.from({ length: 12 }, (_, i) => (
+          <span key={i} className="absolute left-0 top-0" style={{ transform: `rotate(${i * 30 + 15}deg)` }}>
+            <span
+              className="rv-zap absolute -left-px h-[10px] w-[2px] rounded-full bg-white"
+              style={{ "--d": `${-(30 + (i % 3) * 14)}px`, boxShadow: `0 0 6px ${glow}` } as React.CSSProperties}
+            />
+          </span>
+        ))}
       </span>
-      <span className="text-[12px] font-bold text-white/90">{who}</span>
-    </div>
+    </>
   );
 }
