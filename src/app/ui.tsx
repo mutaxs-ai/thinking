@@ -101,14 +101,11 @@ export function Mascot({ size = 64, mood = "happy", color = "#a8d5b5", className
   );
 }
 
-/** AI 얼굴: 먹색 동그라미 안에 AI */
+/** AI 얼굴: 하얀 AI 친구 */
 export function AiAvatar({ size = 34 }: { size?: number }) {
   return (
-    <span
-      className="cute flex shrink-0 items-center justify-center rounded-full bg-ai text-white"
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
-    >
-      AI
+    <span className="shrink-0 drop-shadow-[0_2px_4px_rgba(60,60,40,0.18)]">
+      <AiBuddy size={size + 4} />
     </span>
   );
 }
@@ -457,27 +454,20 @@ function Buddy({ who, side, dir, same }: { who: "나" | "AI"; side: Side; dir: -
   );
 }
 
-/** AI 친구: 먹색 동글이에 안테나, 네모난 화면 눈 */
-function AiBuddy({ size, happy }: { size: number; happy: boolean }) {
+/** AI 친구: 하얀 동글이에 안테나, 화면 속 웃는 눈. 같든 다르든 늘 밝고 친근하게. */
+export function AiBuddy({ size, happy = true }: { size: number; happy?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden>
-      <line x1="40" y1="12" x2="40" y2="4" stroke="#2f3a33" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="40" cy="4" r="3.6" fill="#ffcf5a" />
-      <rect x="9" y="12" width="62" height="58" rx="26" fill="#2f3a33" />
-      <rect x="18" y="27" width="44" height="26" rx="12" fill="#45524a" />
-      {happy ? (
-        <>
-          <path d="M26 42 Q30 36 34 42" stroke="#9ff0b8" strokeWidth="3" fill="none" strokeLinecap="round" />
-          <path d="M46 42 Q50 36 54 42" stroke="#9ff0b8" strokeWidth="3" fill="none" strokeLinecap="round" />
-        </>
-      ) : (
-        <>
-          <rect x="27" y="35" width="6" height="9" rx="3" fill="#ffd0c2" />
-          <rect x="47" y="35" width="6" height="9" rx="3" fill="#ffd0c2" />
-        </>
-      )}
-      <ellipse cx="20" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".55" />
-      <ellipse cx="60" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".55" />
+    <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden className="shrink-0">
+      <line x1="40" y1="13" x2="40" y2="5" stroke="#c9d3cc" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="40" cy="5" r="3.8" fill="#ffcf5a" />
+      <rect x="9" y="12" width="62" height="58" rx="26" fill="#ffffff" stroke="#dfe7e1" strokeWidth="2" />
+      <rect x="18" y="26" width="44" height="27" rx="13" fill="#e7f3ea" />
+      <path d="M26 41 Q30 35 34 41" stroke="#4d9a68" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      <path d="M46 41 Q50 35 54 41" stroke="#4d9a68" strokeWidth="3.2" fill="none" strokeLinecap="round" />
+      {happy && <path d="M35 47 Q40 51 45 47" stroke="#4d9a68" strokeWidth="2.6" fill="none" strokeLinecap="round" />}
+      {!happy && <circle cx="40" cy="48" r="2.2" fill="#4d9a68" />}
+      <ellipse cx="19" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".6" />
+      <ellipse cx="61" cy="58" rx="5" ry="2.6" fill="#f4a9a0" opacity=".6" />
     </svg>
   );
 }
