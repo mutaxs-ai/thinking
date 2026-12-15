@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { Side, Topic } from "@/lib/topics";
 import { categoryTint, categoryVars, label } from "@/lib/theme";
 import { useStore } from "@/lib/store";
-import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, TimeLeft, useNow } from "../../ui";
+import { CategoryTag, Chevron, Mark, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
 
 export default function TopicView({ topic }: { topic: Topic }) {
   const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
   const now = useNow();
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [reveal, setReveal] = useState<Reveal | null>(null);
+  const closeReveal = useCallback(() => setReveal(null), []);
   const myVote = state.votes[topic.id];
 
   const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
@@ -43,7 +45,13 @@ export default function TopicView({ topic }: { topic: Topic }) {
         {!myVote ? (
           <section className="rounded-[28px] bg-card p-5">
             <p className="mb-4 text-center text-[17px] font-bold tracking-[-0.03em]">당신의 생각은?</p>
-            <VoteButtons onVote={(s) => vote(topic.id, s)} size="lg" />
+            <VoteButtons
+              onVote={(s) => {
+                vote(topic.id, s);
+                setReveal({ me: s, ai: topic.ai.side, key: Date.now() });
+              }}
+              size="lg"
+            />
             <p className="mt-4 text-center text-[13px] leading-relaxed text-mute">
               답하면 결과와 AI의 생각, 다른 사람들의 의견이 열려요
             </p>
@@ -74,6 +82,8 @@ export default function TopicView({ topic }: { topic: Topic }) {
           </div>
         )}
       </div>
+
+      <VoteRevealBanner reveal={reveal} onDone={closeReveal} />
 
       {myVote && (
         <Composer
