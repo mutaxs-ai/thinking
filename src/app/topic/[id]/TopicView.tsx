@@ -192,7 +192,7 @@ function Composer({
               }}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               placeholder="닉네임 (12자까지)"
-              className="w-40 rounded-full bg-card px-3 py-1 text-[12px] text-ink outline-none"
+              className="w-40 rounded-full bg-card px-3 py-1 text-[16px] text-ink outline-none"
             />
           ) : (
             <>
