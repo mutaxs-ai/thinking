@@ -26,9 +26,16 @@
 
 html {
   background: var(--color-canvas);
+  /* 앱처럼: 글자 크기 자동 조절, 두 번 탭 확대, 옆으로 흔들림 막기 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  touch-action: pan-x pan-y;
+  overflow-x: clip;
 }
 
 body {
+  overflow-x: clip;
+  touch-action: pan-x pan-y;
   color: var(--color-ink);
   font-family: var(--font-sans);
   word-break: keep-all;

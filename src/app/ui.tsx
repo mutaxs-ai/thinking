@@ -144,7 +144,7 @@ export function VoteButtons({ onVote, size = "md" }: { onVote: (s: Side) => void
               onVote(s);
             }}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onVote(s))}
-            className="cute flex cursor-pointer select-none flex-col items-center gap-2.5 text-[18px] text-ink"
+            className="cute relative flex cursor-pointer select-none flex-col items-center gap-2.5 text-[18px] text-ink"
           >
             <HapticSwitch />
             <span
@@ -179,7 +179,7 @@ function HapticSwitch() {
       tabIndex={-1}
       {...{ switch: "" }}
       onClick={(e) => e.stopPropagation()}
-      className="pointer-events-none absolute h-px w-px opacity-0"
+      className="pointer-events-none absolute left-1/2 top-0 h-px w-px opacity-0"
     />
   );
 }
