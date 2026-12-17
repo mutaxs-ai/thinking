@@ -1,0 +1,58 @@
+# 안드로이드 에뮬레이터에서 앱을 켜 보고 오류 기록(logcat)을 android-test-log 브랜치에 올림
+name: Android launch test
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main, android-build-output, android-test-log]
+    paths:
+      - "android-twa/**"
+      - ".github/workflows/android-launch-test.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.14.3"
+      - name: Build debug apk
+        working-directory: android-twa
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r android-twa/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell monkey -p com.mutaxs.thinking -c android.intent.category.LAUNCHER 1
+            sleep 15
+            adb logcat -d > /tmp/logcat.txt || true
+            adb logcat -d -b crash > /tmp/crash.txt || true
+            adb shell dumpsys activity activities | grep -iE "mResumedActivity|topResumed" > /tmp/top.txt || true
+      - name: Push log
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp /tmp/*.txt /tmp/out/ 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b android-test-log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add . && git commit -qm "launch test log ${GITHUB_SHA}" --allow-empty
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" android-test-log
