@@ -360,3 +360,12 @@ body {
   .sp-by { transform: translate(0, var(--dot-y)); }
   .sp-ball { transform: scale(var(--dot-s)); }
 }
+
+/* 동의 안내: 바탕이 서서히 어두워지고 아래에서 부드럽게 올라온다 */
+@keyframes consent-dim { from { opacity: 0; } }
+@keyframes consent-sheet { from { transform: translateY(100%); } }
+.consent-dim { animation: consent-dim 0.35s ease-out; }
+.consent-sheet { animation: consent-sheet 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .consent-dim, .consent-sheet { animation: none; }
+}

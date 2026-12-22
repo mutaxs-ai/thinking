@@ -11,6 +11,16 @@ export type Opinion = {
   createdAt: string; // ISO
 };
 
+/** 서버에서 받은, 모두가 함께 보는 의견 */
+export type SharedOpinion = Opinion & {
+  mine: boolean;
+  liked: boolean;
+  hidden: boolean; // 신고가 모여 다른 사람에게는 보이지 않음
+};
+
+export const OPINION_MAX = 200;
+export const NICKNAME_MAX = 12;
+
 export type AiOpinion = {
   side: Side;
   confidence: number; // 0~100, 고른 쪽으로 얼마나 기울었는지
@@ -44,11 +54,6 @@ export function isOpen(topic: Topic, now = new Date()) {
 
 export function isClosed(topic: Topic, now = new Date()) {
   return now >= new Date(topic.closesAt);
-}
-
-// 인기 기준: 참여 수 = 투표 수 + 의견 수
-export function participation(topic: Topic) {
-  return topic.baseVotes.pro + topic.baseVotes.con + topic.opinions.length;
 }
 
 export function isUpcoming(topic: Topic, now = new Date()) {

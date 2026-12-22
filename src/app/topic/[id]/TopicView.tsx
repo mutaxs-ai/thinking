@@ -2,13 +2,24 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
-import type { Side, Topic } from "@/lib/topics";
+import { NICKNAME_MAX, OPINION_MAX, type SharedOpinion, type Side, type Topic } from "@/lib/topics";
 import { categoryTintLight, categoryVars, label } from "@/lib/theme";
-import { useStore } from "@/lib/store";
+import { tally, useStore, useSync } from "@/lib/store";
+import Consent from "../../Consent";
 import { AiBuddy, CategoryTag, Chevron, Mark, Mascot, SplitResult, VoteButtons, VoteRevealBanner, TimeLeft, useNow, type Reveal } from "../../ui";
 
+/** 목록에 보이는 의견: 서버 의견 + 아직 보내지 못한 내 의견 + 예시 의견 */
+type Item = SharedOpinion & { pending?: boolean; sample?: boolean };
+
+type OpinionActions = {
+  onLike: (id: string) => void;
+  onRemove: (id: string) => void;
+  onFlag: (id: string, action: "report" | "block") => void;
+};
+
 export default function TopicView({ topic }: { topic: Topic }) {
-  const { state, vote, setNickname, addOpinion, toggleLike } = useStore();
+  const { state, shared, vote, setNickname, addOpinion, toggleLike, removeOpinion, flagOpinion } = useStore();
+  useSync(topic.id);
   const now = useNow();
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -16,10 +27,17 @@ export default function TopicView({ topic }: { topic: Topic }) {
   const closeReveal = useCallback(() => setReveal(null), []);
   const myVote = state.votes[topic.id];
 
-  const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
-  const con = topic.baseVotes.con + (myVote === "con" ? 1 : 0);
+  const { pro, con } = tally(topic, myVote, shared);
   const total = pro + con;
-  const opinions = [...(state.opinions[topic.id] ?? []), ...topic.opinions];
+  const unsent = state.opinions[topic.id] ?? [];
+  const opinions: Item[] = [
+    ...unsent.map((o) => ({ ...o, mine: true, liked: false, hidden: false, pending: shared.status !== "off" })),
+    ...(shared.opinions[topic.id] ?? []).filter((o) => !unsent.some((u) => u.id === o.id)),
+    ...topic.opinions.map((o) => {
+      const liked = !!state.likes[o.id];
+      return { ...o, likes: o.likes + (liked ? 1 : 0), liked, mine: false, hidden: false, sample: true };
+    }),
+  ];
 
   return (
     <main className={myVote ? "pb-40" : "pb-16"}>
@@ -80,13 +98,19 @@ export default function TopicView({ topic }: { topic: Topic }) {
                 }}
               />
             ) : (
-              <OpinionList opinions={opinions} likes={state.likes} onLike={toggleLike} />
+              <OpinionList
+                opinions={opinions}
+                onLike={(id) => toggleLike(topic.id, id)}
+                onRemove={(id) => removeOpinion(topic.id, id)}
+                onFlag={(id, action) => flagOpinion(topic.id, id, action)}
+              />
             )}
           </div>
         )}
       </div>
 
       <VoteRevealBanner reveal={reveal} onDone={closeReveal} />
+      <Consent topicId={topic.id} />
 
       {myVote && (
         <Composer
@@ -94,6 +118,7 @@ export default function TopicView({ topic }: { topic: Topic }) {
           nickname={state.nickname}
           onNickname={setNickname}
           onSubmit={(text) => addOpinion(topic.id, text)}
+          unsent={unsent.length > 0 && shared.status !== "off"}
           text={draft}
           setText={setDraft}
           inputRef={inputRef}
@@ -161,6 +186,7 @@ function Composer({
   nickname,
   onNickname,
   onSubmit,
+  unsent,
   text,
   setText,
   inputRef,
@@ -169,13 +195,13 @@ function Composer({
   nickname: string;
   onNickname: (n: string) => void;
   onSubmit: (text: string) => void;
+  unsent: boolean;
   text: string;
   setText: (t: string) => void;
   inputRef: React.RefObject<HTMLTextAreaElement | null>;
 }) {
   const [editName, setEditName] = useState(false);
   const [sent, setSent] = useState(false);
-  const max = 200;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-30">
@@ -185,7 +211,7 @@ function Composer({
             <input
               autoFocus
               value={nickname}
-              onChange={(e) => onNickname(e.target.value.slice(0, 12))}
+              onChange={(e) => onNickname(e.target.value.slice(0, NICKNAME_MAX))}
               onBlur={() => {
                 onNickname(nickname.trim());
                 setEditName(false);
@@ -205,7 +231,7 @@ function Composer({
               </button>
             </>
           )}
-          {sent && !editName && <span className="ml-auto font-semibold text-pro">올라갔어요</span>}
+          {sent && !unsent && !editName && <span className="ml-auto font-semibold text-pro">올라갔어요</span>}
         </div>
         <form
           className="flex items-end gap-2"
@@ -222,7 +248,7 @@ function Composer({
             ref={inputRef}
             value={text}
             onChange={(e) => {
-              setText(e.target.value.slice(0, max));
+              setText(e.target.value.slice(0, OPINION_MAX));
               setSent(false);
             }}
             rows={1}
@@ -289,26 +315,22 @@ type Sort = "likes" | "recent";
 
 function OpinionList({
   opinions,
-  likes,
   onLike,
-}: {
-  opinions: Topic["opinions"];
-  likes: Record<string, boolean>;
-  onLike: (id: string) => void;
-}) {
+  onRemove,
+  onFlag,
+}: { opinions: Item[] } & OpinionActions) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<Sort>("likes");
 
   const count = (f: Filter) => opinions.filter((o) => f === "all" || o.side === f).length;
 
   const list = useMemo(() => {
-    const withLikes = opinions.map((o) => ({ ...o, likes: o.likes + (likes[o.id] ? 1 : 0) }));
-    return withLikes
+    return opinions
       .filter((o) => filter === "all" || o.side === filter)
       .sort((a, b) =>
         sort === "likes" ? b.likes - a.likes : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       );
-  }, [opinions, likes, filter, sort]);
+  }, [opinions, filter, sort]);
 
   return (
     <section>
@@ -346,45 +368,95 @@ function OpinionList({
       ) : (
         <ul className="mt-2 divide-y divide-line">
           {list.map((o) => {
-            const sample = !o.id.startsWith("me-");
-            const liked = !!likes[o.id];
-            return (
-              <li key={o.id} className="flex gap-3 py-4">
-                <span
-                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
-                    o.side === "pro" ? "bg-pro-ball text-white" : "bg-con-ball text-white"
-                  }`}
-                >
-                  <Mark side={o.side} size={13} stroke={2.6} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[13px]">
-                    <span className="font-semibold">{o.author}</span>
-                    <span className="text-faint">· {label(o.side)}</span>
-                    {sample && <span className="text-faint">· 예시</span>}
-                  </div>
-                  <p className="mt-1 text-[16px] leading-[1.6]">{o.text}</p>
-                  <button
-                    onClick={() => onLike(o.id)}
-                    className={`mt-2 flex items-center gap-1 text-[13px] font-semibold ${liked ? "text-pro" : "text-faint"}`}
-                  >
-                    <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
-                      <path
-                        d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
-                        fill={liked ? "currentColor" : "none"}
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    공감 {o.likes}
-                  </button>
-                </div>
-              </li>
-            );
+            return <OpinionRow key={o.id} o={o} onLike={onLike} onRemove={onRemove} onFlag={onFlag} />;
           })}
         </ul>
       )}
     </section>
+  );
+}
+
+/** 의견 한 개. 오른쪽 점 세 개를 누르면 내 의견은 지우고, 남의 의견은 신고하거나 글쓴이를 차단할 수 있다. */
+function OpinionRow({ o, onLike, onRemove, onFlag }: { o: Item } & OpinionActions) {
+  const [menu, setMenu] = useState(false);
+  const [armed, setArmed] = useState<"remove" | "report" | "block" | null>(null); // 한 번 더 누르면 실행
+  const actions = o.mine
+    ? [{ key: "remove" as const, text: "지우기", confirm: "정말 지울까요?" }]
+    : [
+        { key: "report" as const, text: "신고하기", confirm: "이 의견을 신고할까요?" },
+        { key: "block" as const, text: "이 사람 차단하기", confirm: "이 사람의 의견을 모두 숨길까요?" },
+      ];
+  const act = (key: "remove" | "report" | "block") => {
+    if (armed !== key) return setArmed(key);
+    if (key === "remove") onRemove(o.id);
+    else onFlag(o.id, key);
+  };
+  const note = o.pending ? "아직 올라가지 않았어요" : o.hidden ? "신고가 모여 다른 사람에게는 보이지 않아요" : null;
+
+  return (
+    <li className="flex gap-3 py-4">
+      <span
+        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${
+          o.side === "pro" ? "bg-pro-ball text-white" : "bg-con-ball text-white"
+        }`}
+      >
+        <Mark side={o.side} size={13} stroke={2.6} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5 text-[13px]">
+          <span className="font-semibold">{o.author}</span>
+          <span className="text-faint">· {label(o.side)}</span>
+          {o.mine && <span className="font-semibold text-pro">· 내 의견</span>}
+          {o.sample && <span className="text-faint">· 예시</span>}
+          {!o.sample && (
+            <button
+              aria-label="더 보기"
+              aria-expanded={menu}
+              onClick={() => {
+                setMenu(!menu);
+                setArmed(null);
+              }}
+              className="-my-2 -mr-2 ml-auto px-3 py-2 text-[16px] leading-none text-faint"
+            >
+              ⋯
+            </button>
+          )}
+        </div>
+        <p className="mt-1 whitespace-pre-line text-[16px] leading-[1.6] [overflow-wrap:anywhere]">{o.text}</p>
+        {note && <p className="mt-1 text-[13px] text-con">{note}</p>}
+        {!o.pending && (
+          <button
+            onClick={() => onLike(o.id)}
+            className={`mt-2 flex items-center gap-1 text-[13px] font-semibold ${o.liked ? "text-pro" : "text-faint"}`}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden>
+              <path
+                d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"
+                fill={o.liked ? "currentColor" : "none"}
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+              />
+            </svg>
+            공감 {o.likes}
+          </button>
+        )}
+        {menu && (
+          <div className="reveal mt-3 flex flex-wrap gap-2">
+            {actions.map((a) => (
+              <button
+                key={a.key}
+                onClick={() => act(a.key)}
+                className={`cute rounded-full px-4 py-2 text-[14px] transition-colors ${
+                  armed === a.key ? "bg-con text-white" : "bg-card text-ink-2"
+                }`}
+              >
+                {armed === a.key ? a.confirm : a.text}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
