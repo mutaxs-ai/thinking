@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
-import { topics, isClosed, isUpcoming, participation, type Side, type Topic } from "@/lib/topics";
+import { topics, isClosed, isUpcoming, type Side, type Topic } from "@/lib/topics";
 import { categoryDot, categoryEmoji, categoryTintLight, categoryVars, label } from "@/lib/theme";
-import { useStore } from "@/lib/store";
+import { joined, tally, useStore, useSync } from "@/lib/store";
 import { skyLabel, useSeoulWeather } from "@/lib/weather";
 import WeatherBackground from "./WeatherBackground";
 import Logo from "./Logo";
+import Consent from "./Consent";
 import {
   CategoryTag,
   Chevron,
@@ -32,7 +33,8 @@ function nextSlot(now: Date) {
 }
 
 export default function Home() {
-  const { state, vote } = useStore();
+  const { state, shared, vote } = useStore();
+  useSync();
   const now = useNow();
   const weather = useSeoulWeather();
   const [reveal, setReveal] = useState<Reveal | null>(null);
@@ -57,6 +59,7 @@ export default function Home() {
     <main className="relative px-5 pb-20 pt-[max(env(safe-area-inset-top),20px)]">
       <WeatherBackground weather={weather} />
       <VoteRevealBanner reveal={reveal} onDone={closeReveal} />
+      <Consent />
 
       <header className="flex h-12 items-center justify-between">
         <Logo height={24} />
@@ -82,7 +85,7 @@ export default function Home() {
         </section>
       )}
 
-      {now && <Popular now={now} votes={state.votes} />}
+      {now && <Popular now={now} votes={state.votes} shared={shared} />}
 
       {past.length > 0 && (
         <section className="mt-14">
@@ -99,6 +102,10 @@ export default function Home() {
         <p>질문은 AI가 매일 7시, 12시, 17시, 20시에 올려요.</p>
         <Link href="/privacy" className="underline underline-offset-2">
           개인정보처리방침
+        </Link>
+        {" · "}
+        <Link href="/terms" className="underline underline-offset-2">
+          이용약관
         </Link>
       </footer>
     </main>
@@ -208,7 +215,8 @@ function Questions({
 /** 질문 카드: 질문을 읽고 그 자리에서 큰 ○ ✕ 로 답한다 */
 function QuestionCard({ topic, now, onVote }: { topic: Topic; now: Date; onVote: (s: Side) => void }) {
   const href = `/topic/${topic.id}`;
-  const opinionCount = topic.opinions.length;
+  const { shared } = useStore();
+  const opinionCount = joined(topic, shared).opinions;
   return (
     <article
       className="flex h-full flex-col rounded-[30px] bg-white p-5 pb-6 shadow-[0_12px_30px_-14px_rgba(60,90,70,0.35)]"
@@ -235,8 +243,8 @@ function QuestionCard({ topic, now, onVote }: { topic: Topic; now: Date; onVote:
 /** 답한 질문: 나 vs AI 와 사람들 결과를 한눈에 */
 function AnsweredCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
   const href = `/topic/${topic.id}`;
-  const pro = topic.baseVotes.pro + (myVote === "pro" ? 1 : 0);
-  const con = topic.baseVotes.con + (myVote === "con" ? 1 : 0);
+  const { shared } = useStore();
+  const { pro, con } = tally(topic, myVote, shared);
   return (
     <article
       className="rounded-[26px] p-5"
@@ -263,9 +271,14 @@ function AnsweredCard({ topic, myVote }: { topic: Topic; myVote: Side }) {
   );
 }
 
-function Popular({ now, votes }: { now: Date; votes: Record<string, Side> }) {
+function Popular({ now, votes, shared }: { now: Date; votes: Record<string, Side>; shared: ReturnType<typeof useStore>["shared"] }) {
   const [range, setRange] = useState<"week" | "month">("week");
   const days = range === "week" ? 7 : 30;
+  // 인기 기준: 참여 수 = 투표 수 + 의견 수
+  const participation = (t: Topic) => {
+    const n = joined(t, shared);
+    return n.votes + n.opinions;
+  };
   const ranked = topics
     .filter((t) => !isUpcoming(t, now) && participation(t) > 0 && now.getTime() - +new Date(t.postedAt) <= days * DAY)
     .sort((a, b) => participation(b) - participation(a))
@@ -306,7 +319,9 @@ function Popular({ now, votes }: { now: Date; votes: Record<string, Side> }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{t.title}</span>
                   <span className="text-[13px] text-mute">
-                    {participation(t).toLocaleString()}명 참여{votes[t.id] ? " · 답함" : ""}
+                    {joined(t, shared).votes.toLocaleString()}명 참여
+                    {joined(t, shared).opinions > 0 && ` · 의견 ${joined(t, shared).opinions.toLocaleString()}개`}
+                    {votes[t.id] ? " · 답함" : ""}
                   </span>
                 </span>
                 <span className="text-faint">
@@ -324,9 +339,10 @@ function Popular({ now, votes }: { now: Date; votes: Record<string, Side> }) {
 // 지난 질문 한 줄. 답하기 전에는 결과를 숨기는 원칙을 여기서도 지킨다.
 function PastRow({ topic, voted }: { topic: Topic; voted?: Side }) {
   const d = new Date(topic.postedAt);
-  const total = topic.baseVotes.pro + topic.baseVotes.con + (voted ? 1 : 0);
-  const proVotes = topic.baseVotes.pro + (voted === "pro" ? 1 : 0);
-  const pro = total ? Math.round((proVotes / total) * 100) : 0;
+  const { shared } = useStore();
+  const votes = tally(topic, voted, shared);
+  const total = votes.pro + votes.con;
+  const pro = total ? Math.round((votes.pro / total) * 100) : 0;
   return (
     <li>
       <Link href={`/topic/${topic.id}`} className="flex items-center gap-4 py-4 active:opacity-60">
